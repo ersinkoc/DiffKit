@@ -73,8 +73,23 @@ export function generateCSSVars(theme: Theme): CSSVariableMap {
  */
 export function cssVarsToString(vars: CSSVariableMap): string {
   return Object.entries(vars)
-    .map(([key, value]) => `${key}: ${value}`)
+    .map(([key, value]) => `${key}: ${sanitizeCSSValue(value)}`)
     .join('; ');
+}
+
+/**
+ * Drop characters that could end a declaration, rule or <style> element, so a
+ * theme value cannot inject CSS or HTML into generated output.
+ */
+export function sanitizeCSSValue(value: string): string {
+  return String(value).replace(/[;{}<>\\]/g, '');
+}
+
+/**
+ * Restrict a theme name to characters valid in a CSS class name.
+ */
+export function sanitizeThemeName(name: string): string {
+  return String(name).replace(/[^A-Za-z0-9_-]/g, '-');
 }
 
 /**
@@ -92,11 +107,11 @@ export function applyCSSVars(element: HTMLElement, vars: CSSVariableMap): void {
 export function generateStylesheet(theme: Theme): string {
   const vars = generateCSSVars(theme);
   const cssVarDeclarations = Object.entries(vars)
-    .map(([key, value]) => `  ${key}: ${value};`)
+    .map(([key, value]) => `  ${key}: ${sanitizeCSSValue(value)};`)
     .join('\n');
 
   return `
-.diffkit-theme-${theme.name} {
+.diffkit-theme-${sanitizeThemeName(theme.name)} {
 ${cssVarDeclarations}
 }
 

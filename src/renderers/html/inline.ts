@@ -5,7 +5,7 @@
 
 import type { DiffResult, Change, Theme } from '../../core/types.js';
 import type { HTMLRendererOptions } from '../types.js';
-import { escapeHtml, classNames } from './utils.js';
+import { escapeHtml, classNames, themeAttributes } from './utils.js';
 
 /**
  * Render diff result as inline view HTML
@@ -13,12 +13,12 @@ import { escapeHtml, classNames } from './utils.js';
 export function renderInline(
   result: DiffResult,
   options: HTMLRendererOptions = {},
-  _theme?: Theme
+  theme?: Theme
 ): string {
   const { lineNumbers = true, wrapLines = true } = options;
 
   const lines: string[] = [];
-  lines.push('<div class="diffkit-diff diffkit-inline">');
+  lines.push(`<div class="diffkit-diff diffkit-inline"${themeAttributes(theme)}>`);
 
   for (const hunk of result.hunks) {
     lines.push('<div class="diffkit-hunk">');
@@ -214,12 +214,12 @@ function renderInlineLine(item: InlineItem, lineNumbers: boolean, wrapLines: boo
 export function renderInlineCharDiff(
   result: DiffResult,
   options: HTMLRendererOptions = {},
-  _theme?: Theme
+  theme?: Theme
 ): string {
   const { lineNumbers = true, wrapLines = true } = options;
 
   const lines: string[] = [];
-  lines.push('<div class="diffkit-diff diffkit-inline diffkit-char-diff">');
+  lines.push(`<div class="diffkit-diff diffkit-inline diffkit-char-diff"${themeAttributes(theme)}>`);
 
   for (const hunk of result.hunks) {
     lines.push('<div class="diffkit-hunk">');

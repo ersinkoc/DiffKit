@@ -97,9 +97,15 @@ function buildPath(basePath: string, key: string | number): string {
  */
 function shouldIgnorePath(path: string, patterns: string[]): boolean {
   for (const pattern of patterns) {
-    // Simple glob matching
+    // Simple glob matching: only "*" and "?" are special, everything else
+    // (".", "[", "(" ...) matches literally
     const regex = new RegExp(
-      '^' + pattern.replace(/\*/g, '.*').replace(/\?/g, '.') + '$'
+      '^' +
+        pattern
+          .split('')
+          .map((ch) => (ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')))
+          .join('') +
+        '$'
     );
     if (regex.test(path)) {
       return true;

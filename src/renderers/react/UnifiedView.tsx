@@ -22,7 +22,7 @@ export function UnifiedView({
   algorithm = 'myers',
   granularity = 'line',
   context = 3,
-  theme = 'github-dark',
+  theme,
   onLineClick,
   onHunkClick,
   className = '',

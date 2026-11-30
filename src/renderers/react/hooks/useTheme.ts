@@ -50,13 +50,20 @@ export function useThemeValue(
 }
 
 /**
- * Hook to generate CSS variables for a theme
+ * Hook to generate CSS variables for a theme.
+ * Without an explicit theme the surrounding ThemeProvider's theme is used
+ * (or the default theme outside of any provider), so a component does not
+ * override the theme chosen by its provider.
  */
-export function useThemeCSSVars(theme: Theme | string): Record<string, string> {
+export function useThemeCSSVars(theme?: Theme | string): Record<string, string> {
+  const context = useContext(ThemeContext);
   return useMemo(() => {
+    if (theme === undefined) {
+      return context.cssVars;
+    }
     const resolvedTheme = typeof theme === 'string' ? getTheme(theme) ?? defaultTheme : theme;
     return generateCSSVars(resolvedTheme);
-  }, [theme]);
+  }, [theme, context.cssVars]);
 }
 
 export default useTheme;

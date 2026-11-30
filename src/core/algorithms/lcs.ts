@@ -117,48 +117,45 @@ export function patienceLCS(
   const sorted = [...uniqueMatches].sort((a, b) => a.oldIndex - b.oldIndex);
 
   // Find LIS (Longest Increasing Subsequence) by new index
-  // This is the core of patience algorithm
-  const piles: { oldIndex: number; newIndex: number; prev: number }[] = [];
-  const positions: number[] = [];
+  // This is the core of patience algorithm. Each entry keeps a pointer to the
+  // entry that was on top of the previous pile *when it was placed*; piles are
+  // overwritten later, so an index into `tails` would point at the wrong entry.
+  interface PileEntry {
+    oldIndex: number;
+    newIndex: number;
+    prev: PileEntry | null;
+  }
+  const tails: PileEntry[] = [];
 
   for (const match of sorted) {
     // Binary search for the pile to place this element
     let lo = 0;
-    let hi = piles.length;
+    let hi = tails.length;
 
     while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      if ((piles[mid]?.newIndex ?? 0) < match.newIndex) {
+      const mid = (lo + hi) >>> 1;
+      if (tails[mid]!.newIndex < match.newIndex) {
         lo = mid + 1;
       } else {
         hi = mid;
       }
     }
 
-    const prev = lo > 0 ? lo - 1 : -1;
-    const entry = { ...match, prev };
-
-    if (lo === piles.length) {
-      piles.push(entry);
-    } else {
-      piles[lo] = entry;
-    }
-    positions.push(lo);
+    tails[lo] = {
+      oldIndex: match.oldIndex,
+      newIndex: match.newIndex,
+      prev: lo > 0 ? tails[lo - 1]! : null,
+    };
   }
 
-  // Reconstruct LIS
+  // Reconstruct LIS by following the back-pointers from the last pile
   const result: { oldIndex: number; newIndex: number }[] = [];
-  let idx = piles.length - 1;
-
-  for (let i = positions.length - 1; i >= 0 && idx >= 0; i--) {
-    if (positions[i] === idx) {
-      const pile = piles[idx];
-      if (pile) {
-        result.unshift({ oldIndex: pile.oldIndex, newIndex: pile.newIndex });
-        idx = pile.prev;
-      }
-    }
+  let entry: PileEntry | null = tails[tails.length - 1] ?? null;
+  while (entry) {
+    result.push({ oldIndex: entry.oldIndex, newIndex: entry.newIndex });
+    entry = entry.prev;
   }
+  result.reverse();
 
   return result;
 }

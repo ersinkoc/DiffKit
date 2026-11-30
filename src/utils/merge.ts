@@ -15,94 +15,125 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Assign a property as an own data property. A plain `obj[key] = value` with
+ * key "__proto__" would replace the object's prototype instead.
+ */
+function setOwn(obj: Record<string, unknown>, key: string, value: unknown): void {
+  if (key === '__proto__') {
+    Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+  } else {
+    obj[key] = value;
+  }
+}
+
+/**
  * Deep merge two objects
  * Source properties override target properties
  */
-export function deepMerge<T extends Record<string, unknown>>(
-  target: T,
-  source: Partial<T>
-): T {
-  const result = { ...target };
+export function deepMerge<T extends object, S extends object = Partial<T>>(target: T, source: S): T & S {
+  const result = { ...target } as Record<string, unknown>;
+  const src = source as Record<string, unknown>;
+  const tgt = target as Record<string, unknown>;
 
-  for (const key of Object.keys(source) as Array<keyof T>) {
-    const sourceValue = source[key];
-    const targetValue = target[key];
+  for (const key of Object.keys(source)) {
+    const sourceValue = src[key];
+    const targetValue = tgt[key];
 
-    if (isPlainObject(sourceValue) && isPlainObject(targetValue)) {
-      result[key] = deepMerge(
-        targetValue as Record<string, unknown>,
-        sourceValue as Record<string, unknown>
-      ) as T[keyof T];
+    const ownTarget = Object.prototype.hasOwnProperty.call(target, key);
+    if (isPlainObject(sourceValue) && ownTarget && isPlainObject(targetValue)) {
+      setOwn(result, key, deepMerge(targetValue, sourceValue));
     } else if (sourceValue !== undefined) {
-      result[key] = sourceValue as T[keyof T];
+      setOwn(result, key, sourceValue);
     }
   }
 
-  return result;
+  return result as T & S;
 }
 
 /**
  * Deep merge multiple objects
  * Later objects override earlier ones
  */
-export function deepMergeAll<T extends Record<string, unknown>>(
-  ...objects: Array<Partial<T>>
-): T {
-  return objects.reduce<Record<string, unknown>>((acc, obj) => {
-    return deepMerge(acc as T, obj as Partial<T>);
-  }, {} as Record<string, unknown>) as T;
+export function deepMergeAll<T extends object = Record<string, unknown>>(...objects: object[]): T {
+  return objects.reduce<object>((acc, obj) => deepMerge(acc, obj), {}) as T;
 }
 
 /**
  * Shallow merge with explicit undefined handling
  * undefined values in source are ignored
  */
-export function shallowMerge<T extends Record<string, unknown>>(
-  target: T,
-  source: Partial<T>
-): T {
-  const result = { ...target };
+export function shallowMerge<T extends object, S extends object = Partial<T>>(target: T, source: S): T & S {
+  const result = { ...target } as Record<string, unknown>;
 
-  for (const key of Object.keys(source) as Array<keyof T>) {
-    const value = source[key];
+  for (const [key, value] of Object.entries(source)) {
     if (value !== undefined) {
-      result[key] = value as T[keyof T];
+      setOwn(result, key, value);
     }
   }
 
-  return result;
+  return result as T & S;
 }
 
 /**
  * Clone an object deeply
  */
 export function deepClone<T>(obj: T): T {
+  return cloneValue(obj, new WeakMap()) as T;
+}
+
+function cloneValue(obj: unknown, seen: WeakMap<object, unknown>): unknown {
   if (obj === null || typeof obj !== 'object') {
     return obj;
   }
 
+  // Cycles and shared references map to the same clone
+  const existing = seen.get(obj);
+  if (existing !== undefined) {
+    return existing;
+  }
+
   if (Array.isArray(obj)) {
-    return obj.map(deepClone) as T;
+    const arr: unknown[] = new Array(obj.length);
+    seen.set(obj, arr);
+    for (let i = 0; i < obj.length; i++) {
+      if (i in obj) arr[i] = cloneValue(obj[i], seen);
+    }
+    return arr;
   }
 
   if (obj instanceof Date) {
-    return new Date(obj.getTime()) as T;
+    return new Date(obj.getTime());
+  }
+
+  if (obj instanceof RegExp) {
+    return new RegExp(obj.source, obj.flags);
   }
 
   if (obj instanceof Map) {
-    return new Map(Array.from(obj.entries()).map(([k, v]) => [k, deepClone(v)])) as T;
+    const map = new Map();
+    seen.set(obj, map);
+    for (const [k, v] of obj) {
+      map.set(k, cloneValue(v, seen));
+    }
+    return map;
   }
 
   if (obj instanceof Set) {
-    return new Set(Array.from(obj).map(deepClone)) as T;
+    const set = new Set();
+    seen.set(obj, set);
+    for (const v of obj) {
+      set.add(cloneValue(v, seen));
+    }
+    return set;
   }
 
-  const result: Record<string, unknown> = {};
+  const result: Record<string, unknown> = Object.create(Object.getPrototypeOf(obj) as object | null);
+  seen.set(obj, result);
   for (const key of Object.keys(obj)) {
-    result[key] = deepClone((obj as Record<string, unknown>)[key]);
+    setOwn(result, key, cloneValue((obj as Record<string, unknown>)[key], seen));
   }
 
-  return result as T;
+  return result;
 }
 
 /**

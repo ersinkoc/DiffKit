@@ -5,7 +5,7 @@
 
 import type { DiffResult, Change, Theme } from '../../core/types.js';
 import type { HTMLRendererOptions, SplitLinePair } from '../types.js';
-import { escapeHtml, div, classNames } from './utils.js';
+import { escapeHtml, div, classNames, themeAttributes } from './utils.js';
 
 /**
  * Render diff result as split view HTML
@@ -13,12 +13,12 @@ import { escapeHtml, div, classNames } from './utils.js';
 export function renderSplit(
   result: DiffResult,
   options: HTMLRendererOptions = {},
-  _theme?: Theme
+  theme?: Theme
 ): string {
   const { lineNumbers = true, wrapLines = false } = options;
 
   const lines: string[] = [];
-  lines.push('<div class="diffkit-diff diffkit-split">');
+  lines.push(`<div class="diffkit-diff diffkit-split"${themeAttributes(theme)}>`);
 
   for (const hunk of result.hunks) {
     lines.push('<div class="diffkit-hunk">');
@@ -134,12 +134,12 @@ function renderSide(
 export function renderSplitWithWordDiff(
   result: DiffResult,
   options: HTMLRendererOptions = {},
-  _theme?: Theme
+  theme?: Theme
 ): string {
   const { lineNumbers = true, wrapLines = false } = options;
 
   const lines: string[] = [];
-  lines.push('<div class="diffkit-diff diffkit-split diffkit-word-diff">');
+  lines.push(`<div class="diffkit-diff diffkit-split diffkit-word-diff"${themeAttributes(theme)}>`);
 
   for (const hunk of result.hunks) {
     lines.push('<div class="diffkit-hunk">');

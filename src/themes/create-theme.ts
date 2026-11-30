@@ -4,24 +4,21 @@
 
 import type { Theme, CreateThemeOptions, DeepPartial, ThemeColors } from './types.js';
 import { githubDark } from './presets/github-dark.js';
+import { getTheme } from './presets/index.js';
 
 /**
- * Get base theme by name
+ * Get base theme by name (any built-in preset; unknown names fall back to
+ * github-dark)
  */
 function getBaseTheme(name: string): Theme {
-  // Import dynamically to avoid circular dependencies
-  const themes: Record<string, Theme> = {
-    'github-dark': githubDark,
-  };
-
-  return themes[name] ?? githubDark;
+  return getTheme(name) ?? githubDark;
 }
 
 /**
  * Merge theme colors
  */
 function mergeColors(base: ThemeColors, overrides: DeepPartial<ThemeColors>): ThemeColors {
-  const result = { ...base } as ThemeColors;
+  const result = { ...base, syntax: { ...base.syntax } } as ThemeColors;
 
   for (const key of Object.keys(overrides) as Array<keyof ThemeColors>) {
     const value = overrides[key];
@@ -46,12 +43,11 @@ export function createTheme(options: CreateThemeOptions): Theme {
   const theme: Theme = {
     name: options.name,
     type: options.type ?? baseTheme.type,
-    colors: options.colors
-      ? mergeColors(baseTheme.colors, options.colors)
-      : baseTheme.colors,
-    fonts: options.fonts ? { ...baseTheme.fonts, ...options.fonts } : baseTheme.fonts,
-    spacing: options.spacing ? { ...baseTheme.spacing, ...options.spacing } : baseTheme.spacing,
-    borders: options.borders ? { ...baseTheme.borders, ...options.borders } : baseTheme.borders,
+    // Always copy, so mutating the new theme never changes the preset
+    colors: mergeColors(baseTheme.colors, options.colors ?? {}),
+    fonts: { ...baseTheme.fonts, ...options.fonts },
+    spacing: { ...baseTheme.spacing, ...options.spacing },
+    borders: { ...baseTheme.borders, ...options.borders },
   };
 
   return theme;

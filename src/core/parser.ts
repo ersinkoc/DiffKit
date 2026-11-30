@@ -233,3 +233,35 @@ export function joinUnits(units: string[], granularity: GranularityType): string
       return units.join('\n');
   }
 }
+
+/**
+ * Split content into lines and their terminators, the way `diff`/`git` do:
+ * only '\n' ends a line ('\r\n' is recorded as a CRLF terminator, a lone '\r'
+ * stays part of the line). The last line's terminator is '' when the content
+ * does not end with a newline. Empty content has no lines.
+ */
+export function splitLinesWithEol(content: string): { lines: string[]; eols: string[] } {
+  const lines: string[] = [];
+  const eols: string[] = [];
+  let start = 0;
+  const length = content.length;
+
+  while (start < length) {
+    const nl = content.indexOf('\n', start);
+    if (nl === -1) {
+      lines.push(content.slice(start));
+      eols.push('');
+      break;
+    }
+    if (nl > start && content.charCodeAt(nl - 1) === 13) {
+      lines.push(content.slice(start, nl - 1));
+      eols.push('\r\n');
+    } else {
+      lines.push(content.slice(start, nl));
+      eols.push('\n');
+    }
+    start = nl + 1;
+  }
+
+  return { lines, eols };
+}

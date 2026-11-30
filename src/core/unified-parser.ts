@@ -4,6 +4,8 @@
  */
 
 import type { Hunk, Change, DiffStats } from './types.js';
+import { parseHunkHeaderLine, parseHunkBody } from './hunk.js';
+import { splitLinesWithEol } from './parser.js';
 
 /**
  * Parsed unified diff result
@@ -45,77 +47,33 @@ export function parseUnifiedDiff(diffString: string): ParsedUnifiedDiff {
   const hunks: Hunk[] = [];
   let oldFileName: string | undefined;
   let newFileName: string | undefined;
-  let currentHunk: Hunk | null = null;
-  let oldLineNum = 0;
-  let newLineNum = 0;
 
-  for (let i = 0; i < lines.length; i++) {
+  let i = 0;
+  while (i < lines.length) {
     const line = lines[i] ?? '';
 
-    // Parse file headers
+    // File headers (only recognized outside of hunks)
     if (line.startsWith('--- ')) {
       oldFileName = parseFileName(line.slice(4));
+      i++;
       continue;
     }
 
     if (line.startsWith('+++ ')) {
       newFileName = parseFileName(line.slice(4));
+      i++;
       continue;
     }
 
-    // Parse hunk header
-    if (line.startsWith('@@')) {
-      if (currentHunk) {
-        hunks.push(currentHunk);
-      }
-
-      const hunkInfo = parseHunkHeader(line);
-      if (hunkInfo) {
-        currentHunk = {
-          oldStart: hunkInfo.oldStart,
-          oldLines: hunkInfo.oldLines,
-          newStart: hunkInfo.newStart,
-          newLines: hunkInfo.newLines,
-          header: line,
-          changes: [],
-        };
-        oldLineNum = hunkInfo.oldStart;
-        newLineNum = hunkInfo.newStart;
-      }
+    const header = parseHunkHeaderLine(line);
+    if (header) {
+      const body = parseHunkBody(lines, i + 1, header);
+      hunks.push({ ...header, header: line, changes: body.changes });
+      i = body.next;
       continue;
     }
 
-    // Parse change lines
-    if (currentHunk) {
-      if (line.startsWith('-')) {
-        currentHunk.changes.push({
-          type: 'delete',
-          content: line.slice(1),
-          oldLineNumber: oldLineNum++,
-        });
-      } else if (line.startsWith('+')) {
-        currentHunk.changes.push({
-          type: 'add',
-          content: line.slice(1),
-          newLineNumber: newLineNum++,
-        });
-      } else if (line.startsWith(' ') || line === '') {
-        currentHunk.changes.push({
-          type: 'normal',
-          content: line.startsWith(' ') ? line.slice(1) : line,
-          oldLineNumber: oldLineNum++,
-          newLineNumber: newLineNum++,
-        });
-      } else if (line.startsWith('\\')) {
-        // "\ No newline at end of file" - skip
-        continue;
-      }
-    }
-  }
-
-  // Push last hunk
-  if (currentHunk) {
-    hunks.push(currentHunk);
+    i++;
   }
 
   return {
@@ -133,28 +91,25 @@ export function parsePatch(patchString: string): ParsedPatch {
   const files: FileDiff[] = [];
   const lines = patchString.split('\n');
   let currentFile: Partial<FileDiff> | null = null;
-  let currentHunk: Hunk | null = null;
-  let oldLineNum = 0;
-  let newLineNum = 0;
   let isBinary = false;
 
-  for (let i = 0; i < lines.length; i++) {
+  const finishFile = (): void => {
+    if (currentFile && currentFile.oldFileName) {
+      currentFile.hunks = currentFile.hunks || [];
+      currentFile.stats = calculateStats(currentFile.hunks);
+      files.push(currentFile as FileDiff);
+    }
+    currentFile = null;
+  };
+
+  let i = 0;
+  while (i < lines.length) {
     const line = lines[i] ?? '';
 
     // Git diff header
     if (line.startsWith('diff --git ')) {
-      // Save previous file
-      if (currentFile && currentFile.oldFileName) {
-        if (currentHunk) {
-          currentFile.hunks = currentFile.hunks || [];
-          currentFile.hunks.push(currentHunk);
-          currentHunk = null;
-        }
-        currentFile.stats = calculateStats(currentFile.hunks || []);
-        files.push(currentFile as FileDiff);
-      }
+      finishFile();
 
-      // Parse git diff header
       const match = line.match(/^diff --git a\/(.+) b\/(.+)$/);
       if (match) {
         currentFile = {
@@ -166,8 +121,9 @@ export function parsePatch(patchString: string): ParsedPatch {
           isDeleted: false,
           isRenamed: match[1] !== match[2],
         };
-        isBinary = false;
       }
+      isBinary = false;
+      i++;
       continue;
     }
 
@@ -177,6 +133,7 @@ export function parsePatch(patchString: string): ParsedPatch {
         currentFile.isBinary = true;
         isBinary = true;
       }
+      i++;
       continue;
     }
 
@@ -185,6 +142,7 @@ export function parsePatch(patchString: string): ParsedPatch {
       if (currentFile) {
         currentFile.isNew = true;
       }
+      i++;
       continue;
     }
 
@@ -193,17 +151,22 @@ export function parsePatch(patchString: string): ParsedPatch {
       if (currentFile) {
         currentFile.isDeleted = true;
       }
+      i++;
       continue;
     }
 
     // Skip binary content
     if (isBinary) {
+      i++;
       continue;
     }
 
     // File headers for unified diff
     if (line.startsWith('--- ')) {
-      if (!currentFile) {
+      const fileHasHunks = currentFile !== null && (currentFile.hunks?.length ?? 0) > 0;
+      if (!currentFile || fileHasHunks) {
+        // Plain (non-git) multi-file patch: a new "---" after hunks starts a new file
+        finishFile();
         currentFile = {
           oldFileName: parseFileName(line.slice(4)),
           newFileName: '',
@@ -214,6 +177,7 @@ export function parsePatch(patchString: string): ParsedPatch {
           isRenamed: false,
         };
       }
+      i++;
       continue;
     }
 
@@ -221,69 +185,24 @@ export function parsePatch(patchString: string): ParsedPatch {
       if (currentFile) {
         currentFile.newFileName = parseFileName(line.slice(4));
       }
+      i++;
       continue;
     }
 
     // Hunk header
-    if (line.startsWith('@@') && currentFile) {
-      if (currentHunk) {
-        currentFile.hunks = currentFile.hunks || [];
-        currentFile.hunks.push(currentHunk);
-      }
-
-      const hunkInfo = parseHunkHeader(line);
-      if (hunkInfo) {
-        currentHunk = {
-          oldStart: hunkInfo.oldStart,
-          oldLines: hunkInfo.oldLines,
-          newStart: hunkInfo.newStart,
-          newLines: hunkInfo.newLines,
-          header: line,
-          changes: [],
-        };
-        oldLineNum = hunkInfo.oldStart;
-        newLineNum = hunkInfo.newStart;
-      }
+    const header = currentFile ? parseHunkHeaderLine(line) : null;
+    if (header && currentFile) {
+      const body = parseHunkBody(lines, i + 1, header);
+      currentFile.hunks = currentFile.hunks || [];
+      currentFile.hunks.push({ ...header, header: line, changes: body.changes });
+      i = body.next;
       continue;
     }
 
-    // Change lines
-    if (currentHunk && currentFile) {
-      if (line.startsWith('-')) {
-        currentHunk.changes.push({
-          type: 'delete',
-          content: line.slice(1),
-          oldLineNumber: oldLineNum++,
-        });
-      } else if (line.startsWith('+')) {
-        currentHunk.changes.push({
-          type: 'add',
-          content: line.slice(1),
-          newLineNumber: newLineNum++,
-        });
-      } else if (line.startsWith(' ')) {
-        currentHunk.changes.push({
-          type: 'normal',
-          content: line.slice(1),
-          oldLineNumber: oldLineNum++,
-          newLineNumber: newLineNum++,
-        });
-      } else if (line.startsWith('\\')) {
-        // No newline marker - skip
-        continue;
-      }
-    }
+    i++;
   }
 
-  // Save last file
-  if (currentFile && currentFile.oldFileName) {
-    if (currentHunk) {
-      currentFile.hunks = currentFile.hunks || [];
-      currentFile.hunks.push(currentHunk);
-    }
-    currentFile.stats = calculateStats(currentFile.hunks || []);
-    files.push(currentFile as FileDiff);
-  }
+  finishFile();
 
   // Calculate total stats
   const totalStats: DiffStats = {
@@ -303,30 +222,6 @@ export function parsePatch(patchString: string): ParsedPatch {
   }
 
   return { files, stats: totalStats };
-}
-
-/**
- * Parse hunk header line
- */
-function parseHunkHeader(header: string): {
-  oldStart: number;
-  oldLines: number;
-  newStart: number;
-  newLines: number;
-} | null {
-  // @@ -oldStart,oldLines +newStart,newLines @@
-  const match = header.match(/@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
-
-  if (!match) {
-    return null;
-  }
-
-  return {
-    oldStart: parseInt(match[1] ?? '0', 10),
-    oldLines: parseInt(match[2] ?? '1', 10),
-    newStart: parseInt(match[3] ?? '0', 10),
-    newLines: parseInt(match[4] ?? '1', 10),
-  };
 }
 
 /**
@@ -426,12 +321,14 @@ export function reverseDiff(parsed: ParsedUnifiedDiff): ParsedUnifiedDiff {
           type: 'delete' as const,
           content: change.content,
           oldLineNumber: change.newLineNumber,
+          ...(change.eol !== undefined ? { eol: change.eol } : {}),
         };
       } else if (change.type === 'delete') {
         return {
           type: 'add' as const,
           content: change.content,
           newLineNumber: change.oldLineNumber,
+          ...(change.eol !== undefined ? { eol: change.eol } : {}),
         };
       }
       return {
@@ -457,40 +354,79 @@ export function reverseDiff(parsed: ParsedUnifiedDiff): ParsedUnifiedDiff {
 }
 
 /**
- * Apply a parsed diff to content
+ * Apply a parsed diff to content.
+ *
+ * Context and deleted lines are verified against `content`; if they do not
+ * match (wrong file, or already patched) an Error is thrown instead of
+ * silently producing corrupted output. Line terminators recorded in the diff
+ * (CRLF lines, "\ No newline at end of file") are reproduced exactly; lines
+ * without such information get '\n'.
  */
 export function applyDiff(content: string, parsed: ParsedUnifiedDiff): string {
-  const lines = content.split('\n');
-  const result: string[] = [];
+  const { lines, eols } = splitLinesWithEol(content);
+  let out = '';
   let lineIndex = 0;
+  // True while the output ends with a line that has no terminator
+  let dangling = false;
 
-  for (const hunk of parsed.hunks) {
-    // Add unchanged lines before this hunk
-    while (lineIndex < hunk.oldStart - 1) {
-      result.push(lines[lineIndex] ?? '');
+  const emit = (line: string, eol: string): void => {
+    if (dangling) {
+      out += '\n';
+    }
+    out += line + eol;
+    dangling = eol === '';
+  };
+
+  const hunks = [...parsed.hunks].sort((a, b) => a.oldStart - b.oldStart);
+
+  for (const hunk of hunks) {
+    // A hunk with an empty old range ("-5,0") inserts *after* line oldStart
+    const hunkStart = hunk.oldLines === 0 ? hunk.oldStart : hunk.oldStart - 1;
+
+    if (hunkStart < lineIndex || hunkStart > lines.length) {
+      throw new Error(
+        `applyDiff: hunk ${hunk.header || `@@ -${hunk.oldStart},${hunk.oldLines}`} does not fit the content (${lines.length} lines)`
+      );
+    }
+
+    // Copy unchanged lines before this hunk
+    while (lineIndex < hunkStart) {
+      emit(lines[lineIndex]!, eols[lineIndex]!);
       lineIndex++;
     }
 
-    // Apply changes from this hunk
     for (const change of hunk.changes) {
-      if (change.type === 'normal') {
-        result.push(change.content);
-        lineIndex++;
-      } else if (change.type === 'add') {
-        result.push(change.content);
-      } else if (change.type === 'delete') {
-        lineIndex++;
+      if (change.type === 'add') {
+        emit(change.content, change.eol ?? '\n');
+        continue;
       }
+
+      const actual = lines[lineIndex];
+      if (actual === undefined || stripCR(actual) !== stripCR(change.content)) {
+        throw new Error(
+          `applyDiff: ${change.type === 'delete' ? 'deleted' : 'context'} line ${lineIndex + 1} does not match ` +
+            `(expected ${JSON.stringify(change.content)}, found ${actual === undefined ? 'end of content' : JSON.stringify(actual)})`
+        );
+      }
+
+      if (change.type === 'normal') {
+        emit(actual, change.eol ?? eols[lineIndex]!);
+      }
+      lineIndex++;
     }
   }
 
-  // Add remaining lines
+  // Copy remaining lines
   while (lineIndex < lines.length) {
-    result.push(lines[lineIndex] ?? '');
+    emit(lines[lineIndex]!, eols[lineIndex]!);
     lineIndex++;
   }
 
-  return result.join('\n');
+  return out;
+}
+
+function stripCR(line: string): string {
+  return line.endsWith('\r') ? line.slice(0, -1) : line;
 }
 
 export default parseUnifiedDiff;

@@ -85,14 +85,14 @@ const languageTokenizers: Record<string, Tokenizer> = {
  */
 export function getTokenizer(language: string): Tokenizer {
   const normalized = language.toLowerCase();
-  return languageTokenizers[normalized] ?? simpleTokenize;
+  return hasOwn(languageTokenizers, normalized) ? languageTokenizers[normalized]! : simpleTokenize;
 }
 
 /**
  * Check if a language is supported
  */
 export function isLanguageSupported(language: string): boolean {
-  return language.toLowerCase() in languageTokenizers;
+  return hasOwn(languageTokenizers, language.toLowerCase());
 }
 
 /**
@@ -146,5 +146,10 @@ export function detectLanguage(filename: string): string | undefined {
     sql: 'sql',
   };
 
-  return extensionMap[ext];
+  return hasOwn(extensionMap, ext) ? extensionMap[ext] : undefined;
+}
+
+/** Own-property lookup, so names like "__proto__" or "constructor" never match */
+function hasOwn(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
 }

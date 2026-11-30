@@ -168,8 +168,9 @@ function parseElement(
 
   while (pos < html.length) {
     // Check for closing tag
-    const remaining = html.slice(pos).toLowerCase();
-    if (remaining.startsWith(closingTag)) {
+    // Compare only the next few characters (slicing the whole remainder for
+    // every child made parsing quadratic)
+    if (html.slice(pos, pos + closingTag.length).toLowerCase() === closingTag) {
       pos += closingTag.length;
       break;
     }
@@ -295,14 +296,40 @@ function parseText(
 /**
  * Serialize DOM tree back to HTML
  */
-export function serializeHTML(nodes: DOMNode[]): string {
-  return nodes.map(serializeNode).join('');
+export function serializeHTML(nodes: DOMNode[], options: SerializeOptions = {}): string {
+  const html = nodes.map((node) => serializeNode(node, options)).join('');
+  if (!options.blockLineBreaks) {
+    return html;
+  }
+  return html.replace(/\n{2,}/g, '\n').replace(/^\n+|\n+$/g, '');
+}
+
+/**
+ * Serialization options
+ */
+export interface SerializeOptions {
+  /**
+   * Put block-level elements on their own lines, so a line-based diff of the
+   * serialized HTML shows which block changed instead of one huge line.
+   */
+  blockLineBreaks?: boolean;
+}
+
+const BLOCK_ELEMENTS = new Set([
+  'address', 'article', 'aside', 'blockquote', 'body', 'dd', 'details', 'dialog', 'div', 'dl', 'dt',
+  'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head',
+  'header', 'hr', 'html', 'li', 'link', 'main', 'meta', 'nav', 'ol', 'p', 'pre', 'section', 'summary',
+  'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'ul', 'script', 'style',
+]);
+
+function escapeAttribute(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /**
  * Serialize a single node
  */
-function serializeNode(node: DOMNode): string {
+function serializeNode(node: DOMNode, options: SerializeOptions = {}): string {
   switch (node.type) {
     case 'comment':
       return `<!--${node.content ?? ''}-->`;
@@ -312,7 +339,7 @@ function serializeNode(node: DOMNode): string {
 
     case 'element': {
       const attrs = Object.entries(node.attributes ?? {})
-        .map(([name, value]) => (value ? `${name}="${value}"` : name))
+        .map(([name, value]) => (value ? `${name}="${escapeAttribute(value)}"` : name))
         .join(' ');
 
       const opening = attrs ? `<${node.tagName} ${attrs}>` : `<${node.tagName}>`;
@@ -322,12 +349,15 @@ function serializeNode(node: DOMNode): string {
         'link', 'meta', 'param', 'source', 'track', 'wbr',
       ];
 
+      const isBlock = options.blockLineBreaks === true && BLOCK_ELEMENTS.has(node.tagName ?? '');
+
       if (voidElements.includes(node.tagName ?? '')) {
-        return opening;
+        return isBlock ? `\n${opening}\n` : opening;
       }
 
-      const children = (node.children ?? []).map(serializeNode).join('');
-      return `${opening}${children}</${node.tagName}>`;
+      const children = (node.children ?? []).map((child) => serializeNode(child, options)).join('');
+      const html = `${opening}${children}</${node.tagName}>`;
+      return isBlock ? `\n${html}\n` : html;
     }
 
     default:

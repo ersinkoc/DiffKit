@@ -76,11 +76,16 @@ export function stripHtmlTags(html: string): string {
   // Remove comments
   result = result.replace(/<!--[\s\S]*?-->/g, '');
 
-  // Remove all tags
-  result = result.replace(/<[^>]+>/g, '');
+  // Remove all tags ("[^<>]" keeps this linear on input with many "<")
+  result = result.replace(/<[^<>]+>/g, '');
 
-  // Normalize whitespace
-  result = result.replace(/\s+/g, ' ').trim();
+  // Normalize whitespace but keep line breaks, so the line-based diff still
+  // sees separate lines instead of one huge line
+  result = result
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 
   return result;
 }
@@ -89,24 +94,19 @@ export function stripHtmlTags(html: string): string {
  * Decode HTML entities
  */
 export function decodeHtmlEntities(html: string): string {
-  let result = html;
-
-  // Replace named entities
-  for (const [entity, char] of Object.entries(htmlEntities)) {
-    result = result.replace(new RegExp(entity, 'g'), char);
-  }
-
-  // Replace numeric entities
-  result = result.replace(/&#(\d+);/g, (_, code) => {
-    return String.fromCharCode(parseInt(code, 10));
+  // Single pass: "&amp;lt;" decodes to "&lt;", not "<"
+  return html.replace(/&(#\d+|#x[a-fA-F0-9]+|[a-zA-Z][a-zA-Z0-9]*);/g, (match, body: string) => {
+    if (body[0] === '#') {
+      const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      // Valid Unicode scalar values only (no lone surrogates, no out-of-range)
+      if (Number.isFinite(code) && code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)) {
+        return String.fromCodePoint(code);
+      }
+      return match;
+    }
+    const named = `&${body};`;
+    return Object.prototype.hasOwnProperty.call(htmlEntities, named) ? htmlEntities[named]! : match;
   });
-
-  // Replace hex entities
-  result = result.replace(/&#x([a-fA-F0-9]+);/g, (_, code) => {
-    return String.fromCharCode(parseInt(code, 16));
-  });
-
-  return result;
 }
 
 /**
@@ -133,7 +133,7 @@ export function extractTextContent(html: string): string {
  * Check if string contains HTML
  */
 export function containsHtml(text: string): boolean {
-  return /<[a-zA-Z][^>]*>/.test(text);
+  return /<[a-zA-Z][^<>]*>/.test(text);
 }
 
 /**

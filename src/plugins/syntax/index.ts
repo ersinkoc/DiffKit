@@ -14,18 +14,19 @@ export * from './tokenizer.js';
 export function syntaxPlugin(options: SyntaxPluginOptions = {}): DiffPlugin {
   const { language = 'auto' } = options;
 
-  let detectedLanguage: string | undefined;
-  let tokenizer: ((content: string) => Token[]) | undefined;
+  // The configured language applies right away, also when the plugin is used
+  // directly (without being registered on an engine first)
+  const detectedLanguage: string | undefined = language !== 'auto' && language ? language : undefined;
+  const tokenizer: ((content: string) => Token[]) | undefined = detectedLanguage
+    ? getTokenizer(detectedLanguage)
+    : undefined;
 
   return {
     name: 'syntax',
     version: '1.0.0',
 
     onInit() {
-      if (language !== 'auto' && language) {
-        tokenizer = getTokenizer(language);
-        detectedLanguage = language;
-      }
+      // Nothing to set up: the tokenizer is resolved when the plugin is created
     },
 
     tokenize(content: string, lang?: string): Token[] {

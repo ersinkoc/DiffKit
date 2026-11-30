@@ -5,7 +5,7 @@
 
 import type { DiffResult, Hunk, Change, Theme } from '../../core/types.js';
 import type { HTMLRendererOptions } from '../types.js';
-import { escapeHtml, div, span, classNames } from './utils.js';
+import { escapeHtml, div, span, classNames, themeAttributes } from './utils.js';
 
 /**
  * Render diff result as unified view HTML
@@ -13,13 +13,13 @@ import { escapeHtml, div, span, classNames } from './utils.js';
 export function renderUnified(
   result: DiffResult,
   options: HTMLRendererOptions = {},
-  _theme?: Theme
+  theme?: Theme
 ): string {
   const { lineNumbers = true, wrapLines = false } = options;
 
   const lines: string[] = [];
 
-  lines.push(div('diffkit-diff diffkit-unified', renderHunks(result.hunks, lineNumbers, wrapLines)));
+  lines.push(`<div class="diffkit-diff diffkit-unified"${themeAttributes(theme)}>${renderHunks(result.hunks, lineNumbers, wrapLines)}</div>`);
 
   return lines.join('\n');
 }
@@ -94,12 +94,12 @@ export function renderUnifiedWithSyntax(
   result: DiffResult,
   tokens: Map<number, { value: string; type?: string }[]>,
   options: HTMLRendererOptions = {},
-  _theme?: Theme
+  theme?: Theme
 ): string {
   const { lineNumbers = true, wrapLines = false } = options;
 
   const lines: string[] = [];
-  lines.push('<div class="diffkit-diff diffkit-unified">');
+  lines.push(`<div class="diffkit-diff diffkit-unified"${themeAttributes(theme)}>`);
 
   for (const hunk of result.hunks) {
     lines.push('<div class="diffkit-hunk">');
@@ -132,7 +132,7 @@ export function renderUnifiedWithSyntax(
         content = lineTokens
           .map((t) => {
             const cls = t.type ? `diffkit-syntax-${t.type}` : '';
-            return cls ? `<span class="${cls}">${escapeHtml(t.value)}</span>` : escapeHtml(t.value);
+            return cls ? `<span class="${escapeHtml(cls)}">${escapeHtml(t.value)}</span>` : escapeHtml(t.value);
           })
           .join('');
       } else {

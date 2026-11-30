@@ -11,6 +11,8 @@ import type {
   Hunk,
   DiffStats,
   DiffJSON,
+  DiffOperation,
+  DiffAlgorithm,
   AlgorithmType,
   GranularityType,
   Theme,
@@ -18,9 +20,12 @@ import type {
   WhitespaceMode,
 } from './types.js';
 import { getAlgorithm } from './algorithms/index.js';
-import { getLines } from './parser.js';
+import { mergeOperations, pushShifted } from './algorithms/operations.js';
+import { splitLinesWithEol } from './parser.js';
 import { generateHunks, hunksToUnifiedString } from './hunk.js';
-import { calculateStats } from './stats.js';
+import { enhanceChangesWithWordDiff } from './word-diff.js';
+import { renderToHTML } from '../renderers/html/index.js';
+import { getTheme as getThemeByName } from '../themes/index.js';
 
 /**
  * Default engine options
@@ -56,45 +61,14 @@ function createDiffResult(
       };
     },
 
-    toUnifiedString(): string {
-      return hunksToUnifiedString(this.hunks);
+    toUnifiedString(oldFileName?: string, newFileName?: string): string {
+      return hunksToUnifiedString(this.hunks, oldFileName, newFileName);
     },
 
-    toHTML(_renderOptions?: HTMLRendererOptions): string {
-      // Basic HTML rendering - full implementation in renderers
-      const lines: string[] = ['<div class="diffkit-diff">'];
-
-      for (const hunk of this.hunks) {
-        lines.push(`<div class="diffkit-hunk">`);
-        lines.push(`<div class="diffkit-hunk-header">${escapeHtml(hunk.header)}</div>`);
-
-        for (const change of hunk.changes) {
-          const typeClass = `diffkit-${change.type}`;
-          const prefix = change.type === 'add' ? '+' : change.type === 'delete' ? '-' : ' ';
-          lines.push(
-            `<div class="${typeClass}"><span class="diffkit-prefix">${prefix}</span>${escapeHtml(change.content)}</div>`
-          );
-        }
-
-        lines.push(`</div>`);
-      }
-
-      lines.push('</div>');
-      return lines.join('\n');
+    toHTML(renderOptions: HTMLRendererOptions = {}): string {
+      return renderToHTML(this, renderOptions.mode ?? 'unified', renderOptions);
     },
   };
-}
-
-/**
- * Escape HTML special characters
- */
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }
 
 /**
@@ -140,6 +114,57 @@ function normalizeLine(
 }
 
 /**
+ * Align two key sequences while ignoring blank lines: non-blank lines are
+ * aligned first, then each gap between aligned lines is diffed on its own so
+ * blank lines can still match each other. Returns operations over the full
+ * sequences (so line numbers stay correct).
+ */
+function diffIgnoringBlankLines(
+  algorithm: DiffAlgorithm,
+  oldKeys: string[],
+  newKeys: string[],
+  isBlank: (key: string) => boolean
+): DiffOperation[] {
+  const oldIdx: number[] = [];
+  const newIdx: number[] = [];
+  oldKeys.forEach((key, i) => {
+    if (!isBlank(key)) oldIdx.push(i);
+  });
+  newKeys.forEach((key, i) => {
+    if (!isBlank(key)) newIdx.push(i);
+  });
+
+  const filteredOps = algorithm.diff(
+    oldIdx.map((i) => oldKeys[i]!),
+    newIdx.map((i) => newKeys[i]!)
+  );
+
+  const operations: DiffOperation[] = [];
+  let x = 0;
+  let y = 0;
+  const flushGap = (toX: number, toY: number): void => {
+    if (toX > x || toY > y) {
+      pushShifted(operations, algorithm.diff(oldKeys.slice(x, toX), newKeys.slice(y, toY)), x, y);
+    }
+  };
+
+  for (const op of filteredOps) {
+    if (op.type !== 'equal') continue;
+    for (let k = 0; k < op.oldEnd - op.oldStart; k++) {
+      const ox = oldIdx[op.oldStart + k]!;
+      const ny = newIdx[op.newStart + k]!;
+      flushGap(ox, ny);
+      operations.push({ type: 'equal', oldStart: ox, oldEnd: ox + 1, newStart: ny, newEnd: ny + 1, lines: [oldKeys[ox]!] });
+      x = ox + 1;
+      y = ny + 1;
+    }
+  }
+  flushGap(oldKeys.length, newKeys.length);
+
+  return mergeOperations(operations);
+}
+
+/**
  * Main DiffEngine class
  */
 export class DiffEngine implements DiffEngineInterface {
@@ -152,6 +177,7 @@ export class DiffEngine implements DiffEngineInterface {
   private ignoreCase?: boolean;
   private trimLines?: boolean;
   private ignoreBlankLines?: boolean;
+  private ignoreLineEndings?: boolean;
 
   constructor(options: DiffEngineOptions = {}) {
     this.algorithm = options.algorithm ?? defaultOptions.algorithm;
@@ -162,6 +188,7 @@ export class DiffEngine implements DiffEngineInterface {
     this.ignoreCase = options.ignoreCase;
     this.trimLines = options.trimLines;
     this.ignoreBlankLines = options.ignoreBlankLines;
+    this.ignoreLineEndings = options.ignoreLineEndings;
 
     if (options.plugins) {
       for (const plugin of options.plugins) {
@@ -187,6 +214,10 @@ export class DiffEngine implements DiffEngineInterface {
    * Perform diff between two strings
    */
   diff(oldContent: string, newContent: string): DiffResult {
+    if (typeof oldContent !== 'string' || typeof newContent !== 'string') {
+      throw new TypeError('DiffEngine.diff expects two strings');
+    }
+
     // Apply onBeforeDiff hooks
     let processedOld = oldContent;
     let processedNew = newContent;
@@ -198,66 +229,86 @@ export class DiffEngine implements DiffEngineInterface {
       }
     }
 
-    // Get original lines (for display)
-    const oldLines = getLines(processedOld);
-    const newLines = getLines(processedNew);
+    // Original lines (for display) and their terminators
+    const oldSplit = splitLinesWithEol(processedOld);
+    const newSplit = splitLinesWithEol(processedNew);
+    const oldLines = oldSplit.lines;
+    const newLines = newSplit.lines;
 
-    // Get normalized lines (for comparison)
+    // Comparison keys. The line terminator is part of the key (so CRLF vs LF
+    // and a missing final newline are real differences, as in diff/git)
+    // unless line endings, whitespace or surrounding blanks are being ignored.
     const normOptions = {
       ignoreWhitespace: this.ignoreWhitespace,
       ignoreCase: this.ignoreCase,
       trimLines: this.trimLines,
     };
+    const eolMatters = !this.ignoreWhitespace && !this.trimLines && !this.ignoreLineEndings;
+    const toKey = (line: string, eol: string): string =>
+      eolMatters ? `${normalizeLine(line, normOptions)}\u0000${eol}` : normalizeLine(line, normOptions);
+    const oldKeys = oldLines.map((line, i) => toKey(line, oldSplit.eols[i]!));
+    const newKeys = newLines.map((line, i) => toKey(line, newSplit.eols[i]!));
 
-    let oldLinesNorm = oldLines.map((line) => normalizeLine(line, normOptions));
-    let newLinesNorm = newLines.map((line) => normalizeLine(line, normOptions));
+    // Run diff algorithm on the comparison keys
+    const algorithm = getAlgorithm(this.algorithm);
+    if (!algorithm) {
+      throw new Error(`Unknown diff algorithm: ${String(this.algorithm)}`);
+    }
+    const isBlank = (key: string): boolean => key.split('\u0000')[0]!.trim() === '';
+    const operations = this.ignoreBlankLines
+      ? diffIgnoringBlankLines(algorithm, oldKeys, newKeys, isBlank)
+      : algorithm.diff(oldKeys, newKeys);
 
-    // Filter blank lines if needed
-    let oldLineIndices: number[] | undefined;
-    let newLineIndices: number[] | undefined;
+    // With ignoreBlankLines, change blocks made only of blank lines are ignored
+    const isIgnorable = this.ignoreBlankLines
+      ? (op: DiffOperation): boolean => op.type !== 'equal' && op.lines.every(isBlank)
+      : undefined;
 
-    if (this.ignoreBlankLines) {
-      oldLineIndices = [];
-      newLineIndices = [];
-      const filteredOld: string[] = [];
-      const filteredNew: string[] = [];
+    // Hunks show the original lines, not the normalized keys
+    const hunks = generateHunks(operations, oldLines, newLines, this.context, {
+      oldEols: oldSplit.eols,
+      newEols: newSplit.eols,
+      isIgnorable,
+    });
 
-      for (let i = 0; i < oldLinesNorm.length; i++) {
-        if (oldLinesNorm[i]?.trim() !== '') {
-          oldLineIndices.push(i);
-          filteredOld.push(oldLinesNorm[i]!);
-        }
+    if (this.granularity === 'word' || this.granularity === 'char') {
+      const granularity = this.granularity;
+      for (const hunk of hunks) {
+        const enhanced = enhanceChangesWithWordDiff(hunk.changes, {
+          granularity,
+          ignoreCase: this.ignoreCase === true,
+        });
+        hunk.changes.forEach((change, index) => {
+          const segments = enhanced[index]?.segments;
+          if (segments) {
+            change.segments = segments;
+          }
+        });
       }
-
-      for (let i = 0; i < newLinesNorm.length; i++) {
-        if (newLinesNorm[i]?.trim() !== '') {
-          newLineIndices.push(i);
-          filteredNew.push(newLinesNorm[i]!);
-        }
-      }
-
-      oldLinesNorm = filteredOld;
-      newLinesNorm = filteredNew;
     }
 
-    // Run diff algorithm on normalized lines
-    const algorithm = getAlgorithm(this.algorithm);
-    const operations = algorithm.diff(oldLinesNorm, newLinesNorm);
-
-    // Generate hunks using original lines (for correct display)
-    // But map the operations back to original line indices if we filtered blank lines
-    const hunks = generateHunks(operations, oldLines, newLines, this.context);
-
-    // Calculate stats
-    const stats = calculateStats(operations, oldLines, newLines);
+    // Calculate stats (ignored blank-line blocks are not counted)
+    let additions = 0;
+    let deletions = 0;
+    for (const op of operations) {
+      if (op.type === 'equal' || (isIgnorable && isIgnorable(op))) continue;
+      if (op.type === 'insert') additions += op.lines.length;
+      else deletions += op.lines.length;
+    }
+    const stats: DiffStats = {
+      additions,
+      deletions,
+      changes: additions + deletions,
+      oldLineCount: oldLines.length,
+      newLineCount: newLines.length,
+    };
 
     // Create result with options
     let result = createDiffResult(hunks, stats, oldContent, newContent, {
       algorithm: this.algorithm,
       granularity: this.granularity,
       context: this.context,
-      ignoreWhitespace: this.ignoreWhitespace === true ||
-        (typeof this.ignoreWhitespace === 'string' && this.ignoreWhitespace !== 'all'),
+      ignoreWhitespace: Boolean(this.ignoreWhitespace),
       ignoreCase: this.ignoreCase,
     });
 
@@ -307,7 +358,7 @@ export class DiffEngine implements DiffEngineInterface {
    */
   getTheme(): Theme | undefined {
     if (typeof this.theme === 'string') {
-      return undefined; // Would need theme registry
+      return getThemeByName(this.theme);
     }
     return this.theme;
   }
@@ -324,6 +375,7 @@ interface CreateDiffOptions {
   ignoreCase?: boolean;
   trimLines?: boolean;
   ignoreBlankLines?: boolean;
+  ignoreLineEndings?: boolean;
 }
 
 /**
@@ -342,6 +394,7 @@ export function createDiff(
     ignoreCase: options?.ignoreCase,
     trimLines: options?.trimLines,
     ignoreBlankLines: options?.ignoreBlankLines,
+    ignoreLineEndings: options?.ignoreLineEndings,
   });
 
   return engine.diff(oldContent, newContent);

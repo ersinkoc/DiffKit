@@ -3,7 +3,7 @@
  */
 
 import type { CSSProperties } from 'react';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import type { Theme } from '../../core/types.js';
 import type { ThemeProviderProps } from './types.js';
 import { ThemeContext, useThemeValue } from './hooks/useTheme.js';
@@ -14,6 +14,11 @@ import { ThemeContext, useThemeValue } from './hooks/useTheme.js';
  */
 export function ThemeProvider({ theme: initialTheme, children }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme | string>(initialTheme);
+
+  // Follow changes of the `theme` prop (useState only reads it on mount)
+  useEffect(() => {
+    setThemeState(initialTheme);
+  }, [initialTheme]);
 
   const setTheme = useCallback((newTheme: Theme | string) => {
     setThemeState(newTheme);

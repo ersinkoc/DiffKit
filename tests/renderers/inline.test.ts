@@ -6,8 +6,20 @@
 import { renderInline, renderInlineCharDiff } from '../../src/renderers/html/inline.js';
 import type { DiffResult } from '../../src/core/types.js';
 
+
+/** Complete a partial mock into a DiffResult (methods are not used by the renderers) */
+function mockResult(partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' | 'newContent'>): DiffResult {
+  return {
+    ...partial,
+    options: {},
+    toJSON: () => ({ hunks: partial.hunks, stats: partial.stats, options: {} }),
+    toUnifiedString: () => '',
+    toHTML: () => '',
+  };
+}
+
 describe('renderInline', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => ({
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
     hunks: [
       {
         oldStart: 1,
@@ -18,7 +30,7 @@ describe('renderInline', () => {
         changes,
       },
     ],
-    stats: { additions: 0, deletions: 0, changes: 0 },
+    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
     oldContent: '',
     newContent: '',
   });
@@ -127,12 +139,12 @@ describe('renderInline', () => {
   });
 
   it('should handle empty hunks', () => {
-    const result: DiffResult = {
+    const result: DiffResult = mockResult({
       hunks: [],
-      stats: { additions: 0, deletions: 0, changes: 0 },
+      stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
       oldContent: '',
       newContent: '',
-    };
+    });
 
     const html = renderInline(result);
 
@@ -141,7 +153,7 @@ describe('renderInline', () => {
 });
 
 describe('renderInlineCharDiff', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => ({
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
     hunks: [
       {
         oldStart: 1,
@@ -152,7 +164,7 @@ describe('renderInlineCharDiff', () => {
         changes,
       },
     ],
-    stats: { additions: 0, deletions: 0, changes: 0 },
+    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
     oldContent: '',
     newContent: '',
   });

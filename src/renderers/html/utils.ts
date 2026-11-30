@@ -2,6 +2,9 @@
  * HTML utilities for renderers
  */
 
+import type { Theme } from '../../core/types.js';
+import { generateCSSVars, cssVarsToString } from '../../themes/css-vars.js';
+
 /**
  * Escape HTML special characters
  */
@@ -15,16 +18,21 @@ export function escapeHtml(str: string): string {
 }
 
 /**
- * Unescape HTML entities
+ * Root-element attributes that apply a theme: its CSS variables inline and a
+ * data-theme marker. Empty string when no theme is given.
  */
-export function unescapeHtml(str: string): string {
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'");
+export function themeAttributes(theme?: Theme): string {
+  if (!theme) {
+    return '';
+  }
+  const style = cssVarsToString(generateCSSVars(theme));
+  return ` data-theme="${escapeHtml(theme.name)}" style="${escapeHtml(style)}"`;
 }
+
+/**
+ * Unescape HTML entities (single pass; see utils/escape)
+ */
+export { unescapeHtml } from '../../utils/escape.js';
 
 /**
  * Create HTML element string

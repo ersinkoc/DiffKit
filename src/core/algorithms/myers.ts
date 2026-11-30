@@ -1,7 +1,16 @@
 /**
  * Myers Diff Algorithm
- * Classic O(ND) diff algorithm that produces minimal edit distance
+ * Classic O(ND) diff algorithm that produces a minimal edit script.
  * Reference: "An O(ND) Difference Algorithm and Its Variations" by Eugene W. Myers
+ *
+ * This implementation uses the linear-space refinement from the same paper
+ * (divide and conquer on the "middle snake"), so memory use is O(N + M)
+ * instead of O(D * (N + M)). Time is O((N + M) * D) where D is the size of the
+ * minimal edit script, measured after lines that do not occur on the other side
+ * at all have been set aside. Inputs that share no line are answered in O(N + M).
+ * The worst case is many changes among lines that do repeat across both sides
+ * (e.g. 10k random lines drawn from a handful of distinct values), which costs
+ * on the order of a second; memory stays linear either way.
  */
 
 import type { DiffAlgorithm, DiffOperation } from '../types.js';
@@ -15,214 +24,286 @@ export const myersAlgorithm: DiffAlgorithm = {
   diff(oldLines: string[], newLines: string[]): DiffOperation[] {
     const oldLen = oldLines.length;
     const newLen = newLines.length;
-    const max = oldLen + newLen;
 
-    // Handle edge cases
     if (oldLen === 0 && newLen === 0) {
       return [];
     }
 
-    if (oldLen === 0) {
-      return [
-        {
-          type: 'insert',
-          oldStart: 0,
-          oldEnd: 0,
-          newStart: 0,
-          newEnd: newLen,
-          lines: newLines.slice(),
-        },
-      ];
+    // Lines that never occur on the other side can never be part of a common
+    // subsequence. Dropping them first keeps the result exactly minimal while
+    // shrinking D dramatically for typical "many lines rewritten" inputs.
+    const oldSet = new Set(oldLines);
+    const newSet = new Set(newLines);
+    const oldIdx: number[] = [];
+    const newIdx: number[] = [];
+    for (let i = 0; i < oldLen; i++) {
+      if (newSet.has(oldLines[i]!)) oldIdx.push(i);
+    }
+    for (let j = 0; j < newLen; j++) {
+      if (oldSet.has(newLines[j]!)) newIdx.push(j);
+    }
+    const a = oldIdx.length === oldLen ? oldLines : oldIdx.map((i) => oldLines[i]!);
+    const b = newIdx.length === newLen ? newLines : newIdx.map((j) => newLines[j]!);
+
+    // Matched index pairs (old index, new index) of a longest common subsequence,
+    // stored flat: [x0, y0, x1, y1, ...] in increasing order.
+    const matches: number[] = [];
+    collectMatches(a, b, 0, a.length, 0, b.length, matches);
+    for (let k = 0; k < matches.length; k += 2) {
+      matches[k] = oldIdx[matches[k]!]!;
+      matches[k + 1] = newIdx[matches[k + 1]!]!;
     }
 
-    if (newLen === 0) {
-      return [
-        {
-          type: 'delete',
-          oldStart: 0,
-          oldEnd: oldLen,
-          newStart: 0,
-          newEnd: 0,
-          lines: oldLines.slice(),
-        },
-      ];
-    }
-
-    // V array: v[k] stores the furthest reaching x value on diagonal k
-    // We use an offset to handle negative k values
-    const vOffset = max;
-    const vSize = 2 * max + 1;
-
-    // Store the path for backtracking
-    const trace: number[][] = [];
-
-    // Initialize v with -1 (meaning "not reached")
-    const v = new Array<number>(vSize).fill(-1);
-    v[vOffset + 1] = 0;
-
-    // Main loop: iterate over edit distance d
-    for (let d = 0; d <= max; d++) {
-      // Save current v for backtracking
-      trace.push([...v]);
-
-      // Try all diagonals from -d to d
-      for (let k = -d; k <= d; k += 2) {
-        // Decide whether to move down or right
-        let x: number;
-        const kPlusOne = v[vOffset + k + 1];
-        const kMinusOne = v[vOffset + k - 1];
-
-        if (k === -d || (k !== d && (kMinusOne ?? -1) < (kPlusOne ?? -1))) {
-          // Move down (insert)
-          x = kPlusOne ?? 0;
-        } else {
-          // Move right (delete)
-          x = (kMinusOne ?? 0) + 1;
-        }
-
-        let y = x - k;
-
-        // Extend the snake (diagonal of equal elements)
-        while (x < oldLen && y < newLen && oldLines[x] === newLines[y]) {
-          x++;
-          y++;
-        }
-
-        v[vOffset + k] = x;
-
-        // Check if we've reached the end
-        if (x >= oldLen && y >= newLen) {
-          return backtrack(trace, oldLines, newLines, vOffset);
-        }
-      }
-    }
-
-    // Should never reach here for valid inputs
-    return [];
+    return matchesToOperations(oldLines, newLines, matches);
   },
 };
 
 /**
- * Backtrack through the trace to construct the edit script
+ * Recursively collect LCS matches for a[aLo..aHi) and b[bLo..bHi).
  */
-function backtrack(
-  trace: number[][],
-  oldLines: string[],
-  newLines: string[],
-  vOffset: number
-): DiffOperation[] {
-  const operations: DiffOperation[] = [];
-  let x = oldLines.length;
-  let y = newLines.length;
+function collectMatches(
+  a: string[],
+  b: string[],
+  aLo: number,
+  aHi: number,
+  bLo: number,
+  bHi: number,
+  out: number[]
+): void {
+  // Common prefix
+  while (aLo < aHi && bLo < bHi && a[aLo] === b[bLo]) {
+    out.push(aLo, bLo);
+    aLo++;
+    bLo++;
+  }
 
-  // Work backwards through the trace
-  for (let d = trace.length - 1; d >= 0; d--) {
-    const v = trace[d];
-    if (!v) continue;
+  // Common suffix (emitted after the middle part)
+  let suffix = 0;
+  while (aLo < aHi - suffix && bLo < bHi - suffix && a[aHi - 1 - suffix] === b[bHi - 1 - suffix]) {
+    suffix++;
+  }
+  const midAHi = aHi - suffix;
+  const midBHi = bHi - suffix;
 
-    const k = x - y;
+  if (aLo < midAHi && bLo < midBHi && haveCommonElement(a, b, aLo, midAHi, bLo, midBHi)) {
+    const snake = middleSnake(a, b, aLo, midAHi, bLo, midBHi);
+    const x = aLo + snake.x;
+    const y = bLo + snake.y;
+    const u = aLo + snake.u;
+    const v = bLo + snake.v;
 
-    // Determine the previous k
-    let prevK: number;
-    const kPlusOne = v[vOffset + k + 1];
-    const kMinusOne = v[vOffset + k - 1];
-
-    if (k === -d || (k !== d && (kMinusOne ?? -1) < (kPlusOne ?? -1))) {
-      prevK = k + 1;
+    if ((x === aLo && y === bLo && u === midAHi && v === midBHi) || snake.d <= 0) {
+      // Defensive: cannot happen once prefix and suffix are stripped, but never
+      // recurse on an unchanged problem.
     } else {
-      prevK = k - 1;
-    }
-
-    const prevX = v[vOffset + prevK] ?? 0;
-    const prevY = prevX - prevK;
-
-    // Handle the snake (equal elements)
-    while (x > prevX && y > prevY) {
-      x--;
-      y--;
-      const line = oldLines[x];
-      if (line !== undefined) {
-        operations.unshift({
-          type: 'equal',
-          oldStart: x,
-          oldEnd: x + 1,
-          newStart: y,
-          newEnd: y + 1,
-          lines: [line],
-        });
+      collectMatches(a, b, aLo, x, bLo, y, out);
+      for (let i = 0; i < u - x; i++) {
+        out.push(x + i, y + i);
       }
-    }
-
-    // Handle the edit
-    if (d > 0) {
-      if (prevK === k + 1) {
-        // Insert
-        y--;
-        const line = newLines[y];
-        if (line !== undefined) {
-          operations.unshift({
-            type: 'insert',
-            oldStart: x,
-            oldEnd: x,
-            newStart: y,
-            newEnd: y + 1,
-            lines: [line],
-          });
-        }
-      } else {
-        // Delete
-        x--;
-        const line = oldLines[x];
-        if (line !== undefined) {
-          operations.unshift({
-            type: 'delete',
-            oldStart: x,
-            oldEnd: x + 1,
-            newStart: y,
-            newEnd: y,
-            lines: [line],
-          });
-        }
-      }
+      collectMatches(a, b, u, midAHi, v, midBHi, out);
     }
   }
 
-  // Merge consecutive operations of the same type
-  return mergeOperations(operations);
+  for (let i = 0; i < suffix; i++) {
+    out.push(midAHi + i, midBHi + i);
+  }
 }
 
 /**
- * Merge consecutive operations of the same type
+ * Fast check whether the two ranges share at least one element. When they do
+ * not, the minimal edit script is "delete everything, insert everything" and
+ * the O(ND) search (D = N + M) can be skipped entirely.
  */
-function mergeOperations(operations: DiffOperation[]): DiffOperation[] {
-  if (operations.length === 0) {
-    return [];
+function haveCommonElement(
+  a: string[],
+  b: string[],
+  aLo: number,
+  aHi: number,
+  bLo: number,
+  bHi: number
+): boolean {
+  // For tiny ranges a nested scan is cheaper than building a Set.
+  if ((aHi - aLo) * (bHi - bLo) <= 64) {
+    for (let i = aLo; i < aHi; i++) {
+      for (let j = bLo; j < bHi; j++) {
+        if (a[i] === b[j]) return true;
+      }
+    }
+    return false;
   }
+  const seen = new Set<string>();
+  for (let i = aLo; i < aHi; i++) {
+    seen.add(a[i]!);
+  }
+  for (let j = bLo; j < bHi; j++) {
+    if (seen.has(b[j]!)) return true;
+  }
+  return false;
+}
 
-  const merged: DiffOperation[] = [];
-  let current = operations[0]!;
+interface Snake {
+  /** Start of the middle snake, relative to the range start */
+  x: number;
+  y: number;
+  /** End of the middle snake, relative to the range start */
+  u: number;
+  v: number;
+  /** Edit distance of the whole range */
+  d: number;
+}
 
-  for (let i = 1; i < operations.length; i++) {
-    const op = operations[i]!;
+/**
+ * Find the middle snake of an optimal path (Myers 1986, section 4b).
+ * Coordinates in the result are relative to aLo / bLo.
+ */
+function middleSnake(
+  a: string[],
+  b: string[],
+  aLo: number,
+  aHi: number,
+  bLo: number,
+  bHi: number
+): Snake {
+  const n = aHi - aLo;
+  const m = bHi - bLo;
+  const delta = n - m;
+  const odd = (delta & 1) !== 0;
+  const max = Math.ceil((n + m) / 2);
+  const offset = max + 1;
+  const size = 2 * max + 3;
 
-    if (op.type === current.type && op.oldStart === current.oldEnd && op.newStart === current.newEnd) {
-      // Merge with current
-      current = {
-        type: current.type,
-        oldStart: current.oldStart,
-        oldEnd: op.oldEnd,
-        newStart: current.newStart,
-        newEnd: op.newEnd,
-        lines: [...current.lines, ...op.lines],
-      };
-    } else {
-      merged.push(current);
-      current = op;
+  // vf[k]: furthest x on forward diagonal k (k = x - y)
+  // vb[k]: furthest x' on reverse diagonal k (reverse coords x' = n - x, y' = m - y)
+  const vf = new Int32Array(size);
+  const vb = new Int32Array(size);
+
+  for (let d = 0; d <= max; d++) {
+    // Forward search
+    for (let k = -d; k <= d; k += 2) {
+      let x: number;
+      if (k === -d || (k !== d && vf[offset + k - 1]! < vf[offset + k + 1]!)) {
+        x = vf[offset + k + 1]!;
+      } else {
+        x = vf[offset + k - 1]! + 1;
+      }
+      let y = x - k;
+      const x0 = x;
+      const y0 = y;
+      while (x < n && y < m && a[aLo + x] === b[bLo + y]) {
+        x++;
+        y++;
+      }
+      vf[offset + k] = x;
+
+      if (odd) {
+        const kr = delta - k;
+        if (kr >= -(d - 1) && kr <= d - 1 && x + vb[offset + kr]! >= n) {
+          return { x: x0, y: y0, u: x, v: y, d: 2 * d - 1 };
+        }
+      }
+    }
+
+    // Reverse search
+    for (let k = -d; k <= d; k += 2) {
+      let x: number;
+      if (k === -d || (k !== d && vb[offset + k - 1]! < vb[offset + k + 1]!)) {
+        x = vb[offset + k + 1]!;
+      } else {
+        x = vb[offset + k - 1]! + 1;
+      }
+      let y = x - k;
+      const x0 = x;
+      const y0 = y;
+      while (x < n && y < m && a[aHi - 1 - x] === b[bHi - 1 - y]) {
+        x++;
+        y++;
+      }
+      vb[offset + k] = x;
+
+      if (!odd) {
+        const kf = delta - k;
+        if (kf >= -d && kf <= d && x + vf[offset + kf]! >= n) {
+          // Convert the reverse snake to forward coordinates
+          return { x: n - x, y: m - y, u: n - x0, v: m - y0, d: 2 * d };
+        }
+      }
     }
   }
 
-  merged.push(current);
-  return merged;
+  // Unreachable: forward and reverse searches always meet within ceil((n+m)/2) steps
+  return { x: 0, y: 0, u: 0, v: 0, d: -1 };
+}
+
+/**
+ * Turn the matched pairs into grouped operations. Within each change region
+ * deletions are emitted before insertions.
+ */
+function matchesToOperations(
+  oldLines: string[],
+  newLines: string[],
+  matches: number[]
+): DiffOperation[] {
+  const operations: DiffOperation[] = [];
+  let x = 0;
+  let y = 0;
+  let i = 0;
+  const total = matches.length;
+
+  const emitChanges = (toX: number, toY: number): void => {
+    if (toX > x) {
+      operations.push({
+        type: 'delete',
+        oldStart: x,
+        oldEnd: toX,
+        newStart: y,
+        newEnd: y,
+        lines: oldLines.slice(x, toX),
+      });
+    }
+    if (toY > y) {
+      operations.push({
+        type: 'insert',
+        oldStart: toX,
+        oldEnd: toX,
+        newStart: y,
+        newEnd: toY,
+        lines: newLines.slice(y, toY),
+      });
+    }
+    x = toX;
+    y = toY;
+  };
+
+  while (i < total) {
+    const mx = matches[i]!;
+    const my = matches[i + 1]!;
+    emitChanges(mx, my);
+
+    // Extend the run of consecutive matches
+    let run = 1;
+    while (
+      i + 2 * run < total &&
+      matches[i + 2 * run] === mx + run &&
+      matches[i + 2 * run + 1] === my + run
+    ) {
+      run++;
+    }
+
+    operations.push({
+      type: 'equal',
+      oldStart: mx,
+      oldEnd: mx + run,
+      newStart: my,
+      newEnd: my + run,
+      lines: oldLines.slice(mx, mx + run),
+    });
+    x = mx + run;
+    y = my + run;
+    i += 2 * run;
+  }
+
+  emitChanges(oldLines.length, newLines.length);
+  return operations;
 }
 
 export default myersAlgorithm;

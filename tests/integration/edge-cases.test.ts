@@ -24,10 +24,17 @@ describe('Whitespace handling', () => {
     expect(diff.stats.changes).toBeGreaterThan(0);
   });
 
-  it('should handle mixed line endings', () => {
+  it('should report CRLF vs LF differences by default (like diff/git)', () => {
     const diff = createDiff('a\r\nb\r\nc', 'a\nb\nc');
 
-    // Line endings are normalized, so this should be equal
+    // "a" and "b" changed their terminator; "c" has none on both sides
+    expect(diff.stats.additions).toBe(2);
+    expect(diff.stats.deletions).toBe(2);
+  });
+
+  it('should ignore line ending differences with ignoreLineEndings', () => {
+    const diff = createDiff('a\r\nb\r\nc', 'a\nb\nc\n', { ignoreLineEndings: true });
+
     expect(diff.stats.additions + diff.stats.deletions).toBe(0);
   });
 });
@@ -157,9 +164,19 @@ describe('Algorithm-specific edge cases', () => {
   });
 
   it('should handle insertion at end', () => {
-    const diff = createDiff('a\nb', 'a\nb\nc');
+    const diff = createDiff('a\nb\n', 'a\nb\nc\n');
 
     expect(diff.stats.additions).toBe(1);
+    expect(diff.stats.deletions).toBe(0);
+  });
+
+  it('should treat a last line without newline as changed when lines are appended', () => {
+    // Same as `diff`: "-b / \\ No newline at end of file / +b / +c"
+    const diff = createDiff('a\nb', 'a\nb\nc');
+
+    expect(diff.stats.additions).toBe(2);
+    expect(diff.stats.deletions).toBe(1);
+    expect(createDiff('a\nb', 'a\nb\nc', { ignoreLineEndings: true }).stats.additions).toBe(1);
   });
 
   it('should handle deletion from start', () => {
@@ -169,9 +186,10 @@ describe('Algorithm-specific edge cases', () => {
   });
 
   it('should handle deletion from end', () => {
-    const diff = createDiff('a\nb\nc', 'a\nb');
+    const diff = createDiff('a\nb\nc\n', 'a\nb\n');
 
     expect(diff.stats.deletions).toBe(1);
+    expect(createDiff('a\nb\nc', 'a\nb', { ignoreLineEndings: true }).stats.deletions).toBe(1);
   });
 
   it('should handle swap', () => {

@@ -42,7 +42,7 @@ export function htmlDomPlugin(options: HTMLDOMPluginOptions = {}): DiffPlugin {
         nodes = normalizeWhitespace(nodes);
       }
 
-      return serializeHTML(nodes);
+      return serializeHTML(nodes, { blockLineBreaks: true });
     },
 
     parse(content: string) {

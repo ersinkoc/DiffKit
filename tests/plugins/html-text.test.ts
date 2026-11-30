@@ -150,10 +150,9 @@ describe('containsHtml', () => {
 });
 
 describe('getVisibleText', () => {
-  it('should add spaces for block elements', () => {
+  it('should put block elements on separate lines', () => {
     const result = getVisibleText('<p>a</p><p>b</p>');
-    // Implementation adds spaces between elements, not newlines
-    expect(result).toBe('a b');
+    expect(result).toBe('a\nb');
   });
 
   it('should add spaces for inline elements', () => {
@@ -163,8 +162,7 @@ describe('getVisibleText', () => {
 
   it('should handle br tags', () => {
     const result = getVisibleText('a<br>b');
-    // Implementation adds space for br tags
-    expect(result).toBe('a b');
+    expect(result).toBe('a\nb');
   });
 
   it('should decode entities', () => {

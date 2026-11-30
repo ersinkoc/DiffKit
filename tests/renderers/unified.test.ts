@@ -6,8 +6,20 @@
 import { renderUnified, renderUnifiedWithSyntax } from '../../src/renderers/html/unified.js';
 import type { DiffResult } from '../../src/core/types.js';
 
+
+/** Complete a partial mock into a DiffResult (methods are not used by the renderers) */
+function mockResult(partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' | 'newContent'>): DiffResult {
+  return {
+    ...partial,
+    options: {},
+    toJSON: () => ({ hunks: partial.hunks, stats: partial.stats, options: {} }),
+    toUnifiedString: () => '',
+    toHTML: () => '',
+  };
+}
+
 describe('renderUnified', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => ({
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
     hunks: [
       {
         oldStart: 1,
@@ -18,7 +30,7 @@ describe('renderUnified', () => {
         changes,
       },
     ],
-    stats: { additions: 0, deletions: 0, changes: 0 },
+    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
     oldContent: '',
     newContent: '',
   });
@@ -112,7 +124,7 @@ describe('renderUnified', () => {
   });
 
   it('should handle multiple hunks', () => {
-    const result: DiffResult = {
+    const result: DiffResult = mockResult({
       hunks: [
         {
           oldStart: 1,
@@ -131,10 +143,10 @@ describe('renderUnified', () => {
           changes: [{ type: 'normal', content: 'line10', oldLineNumber: 10, newLineNumber: 10 }],
         },
       ],
-      stats: { additions: 0, deletions: 0, changes: 0 },
+      stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
       oldContent: '',
       newContent: '',
-    };
+    });
 
     const html = renderUnified(result);
 
@@ -163,7 +175,7 @@ describe('renderUnified', () => {
 });
 
 describe('renderUnifiedWithSyntax', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => ({
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
     hunks: [
       {
         oldStart: 1,
@@ -174,7 +186,7 @@ describe('renderUnifiedWithSyntax', () => {
         changes,
       },
     ],
-    stats: { additions: 0, deletions: 0, changes: 0 },
+    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
     oldContent: '',
     newContent: '',
   });

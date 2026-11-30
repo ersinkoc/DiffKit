@@ -30,7 +30,7 @@ describe('Collapsible hunks logic', () => {
   describe('initial state calculation', () => {
     it('should calculate expanded state for all hunks by default', () => {
       const hunks = [createMockHunk(10), createMockHunk(20)];
-      const defaultState = 'expanded';
+      const defaultState: string = 'expanded';
 
       const collapsedState = new Map<number, boolean>();
       hunks.forEach((_, index) => {

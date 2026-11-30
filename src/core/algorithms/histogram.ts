@@ -5,8 +5,11 @@
  */
 
 import type { DiffAlgorithm, DiffOperation } from '../types.js';
-import { countOccurrences, findLowOccurrenceLines } from './lcs.js';
 import { myersAlgorithm } from './myers.js';
+import { mergeOperations, pushShifted } from './operations.js';
+
+/** Lines occurring more often than this in total are never used as split points */
+const MAX_OCCURRENCES = 64;
 
 /**
  * Histogram diff algorithm implementation
@@ -113,15 +116,7 @@ function histogramDiff(
       const newRange = newLines.slice(midNewStart, midNewEnd);
       const myersOps = myersAlgorithm.diff(oldRange, newRange);
 
-      for (const op of myersOps) {
-        operations.push({
-          ...op,
-          oldStart: op.oldStart + midOldStart,
-          oldEnd: op.oldEnd + midOldStart,
-          newStart: op.newStart + midNewStart,
-          newEnd: op.newEnd + midNewStart,
-        });
-      }
+      pushShifted(operations, myersOps, midOldStart, midNewStart);
     } else {
       const midOps = histogramDiffMiddle(
         oldLines,
@@ -132,7 +127,7 @@ function histogramDiff(
         midNewEnd,
         depth
       );
-      operations.push(...midOps);
+      pushShifted(operations, midOps, 0, 0);
     }
   }
 
@@ -166,65 +161,53 @@ function histogramDiffMiddle(
   const oldRange = oldLines.slice(oldStart, oldEnd);
   const newRange = newLines.slice(newStart, newEnd);
 
-  // Find low-occurrence lines to use as anchors
-  const lowOccLines = findLowOccurrenceLines(oldRange, newRange);
-
-  if (lowOccLines.length === 0) {
-    // No suitable anchors, use Myers
-    const myersOps = myersAlgorithm.diff(oldRange, newRange);
-    return myersOps.map((op) => ({
-      ...op,
-      oldStart: op.oldStart + oldStart,
-      oldEnd: op.oldEnd + oldStart,
-      newStart: op.newStart + newStart,
-      newEnd: op.newEnd + newStart,
-    }));
+  // Find the split point: the line occurring on both sides with the lowest
+  // total occurrence count (at most 64). Ties are broken by picking the
+  // occurrence closest to the middle of the range, which keeps the recursion
+  // shallow (and the total work near-linear) for long runs of unique lines.
+  const oldStats = new Map<string, { count: number; first: number }>();
+  for (let i = 0; i < oldRange.length; i++) {
+    const line = oldRange[i]!;
+    const entry = oldStats.get(line);
+    if (entry) entry.count++;
+    else oldStats.set(line, { count: 1, first: i });
+  }
+  const newStats = new Map<string, { count: number; first: number }>();
+  for (let i = 0; i < newRange.length; i++) {
+    const line = newRange[i]!;
+    const entry = newStats.get(line);
+    if (entry) entry.count++;
+    else newStats.set(line, { count: 1, first: i });
   }
 
-  // Find the best split point (lowest occurrence line that appears in both)
-  const oldCounts = countOccurrences(oldRange);
-  const newCounts = countOccurrences(newRange);
-
+  const middle = oldRange.length / 2;
   let bestLine: string | null = null;
   let bestOldIdx = -1;
   let bestNewIdx = -1;
   let bestScore = Infinity;
+  let bestDistance = Infinity;
 
-  for (const line of lowOccLines) {
-    const oldCount = oldCounts.get(line) ?? 0;
-    const newCount = newCounts.get(line) ?? 0;
-
-    if (oldCount === 0 || newCount === 0) continue;
-
-    const score = oldCount + newCount;
-
-    if (score < bestScore) {
-      // Find first occurrence in each
-      const oldIdx = oldRange.indexOf(line);
-      const newIdx = newRange.indexOf(line);
-
-      if (oldIdx !== -1 && newIdx !== -1) {
-        bestLine = line;
-        bestOldIdx = oldIdx;
-        bestNewIdx = newIdx;
-        bestScore = score;
-
-        // Perfect match - stop early
-        if (score === 2) break;
-      }
+  for (const [line, oldEntry] of oldStats) {
+    const newEntry = newStats.get(line);
+    if (!newEntry) continue;
+    const score = oldEntry.count + newEntry.count;
+    if (score > MAX_OCCURRENCES) continue;
+    const distance = Math.abs(oldEntry.first - middle);
+    if (score < bestScore || (score === bestScore && distance < bestDistance)) {
+      bestLine = line;
+      bestOldIdx = oldEntry.first;
+      bestNewIdx = newEntry.first;
+      bestScore = score;
+      bestDistance = distance;
     }
   }
 
   if (bestLine === null || bestOldIdx === -1 || bestNewIdx === -1) {
     // No good split point, use Myers
     const myersOps = myersAlgorithm.diff(oldRange, newRange);
-    return myersOps.map((op) => ({
-      ...op,
-      oldStart: op.oldStart + oldStart,
-      oldEnd: op.oldEnd + oldStart,
-      newStart: op.newStart + newStart,
-      newEnd: op.newEnd + newStart,
-    }));
+    const shifted: DiffOperation[] = [];
+    pushShifted(shifted, myersOps, oldStart, newStart);
+    return shifted;
   }
 
   // Split and recurse
@@ -242,15 +225,7 @@ function histogramDiffMiddle(
       depth + 1
     );
 
-    for (const op of beforeOps) {
-      operations.push({
-        ...op,
-        oldStart: op.oldStart + oldStart,
-        oldEnd: op.oldEnd + oldStart,
-        newStart: op.newStart + newStart,
-        newEnd: op.newEnd + newStart,
-      });
-    }
+    pushShifted(operations, beforeOps, oldStart, newStart);
   }
 
   // The split line itself
@@ -275,51 +250,10 @@ function histogramDiffMiddle(
       depth + 1
     );
 
-    for (const op of afterOps) {
-      operations.push({
-        ...op,
-        oldStart: op.oldStart + oldStart,
-        oldEnd: op.oldEnd + oldStart,
-        newStart: op.newStart + newStart,
-        newEnd: op.newEnd + newStart,
-      });
-    }
+    pushShifted(operations, afterOps, oldStart, newStart);
   }
 
   return operations;
-}
-
-/**
- * Merge consecutive operations of the same type
- */
-function mergeOperations(operations: DiffOperation[]): DiffOperation[] {
-  if (operations.length === 0) {
-    return [];
-  }
-
-  const merged: DiffOperation[] = [];
-  let current = operations[0]!;
-
-  for (let i = 1; i < operations.length; i++) {
-    const op = operations[i]!;
-
-    if (op.type === current.type && op.oldStart === current.oldEnd && op.newStart === current.newEnd) {
-      current = {
-        type: current.type,
-        oldStart: current.oldStart,
-        oldEnd: op.oldEnd,
-        newStart: current.newStart,
-        newEnd: op.newEnd,
-        lines: [...current.lines, ...op.lines],
-      };
-    } else {
-      merged.push(current);
-      current = op;
-    }
-  }
-
-  merged.push(current);
-  return merged;
 }
 
 export default histogramAlgorithm;

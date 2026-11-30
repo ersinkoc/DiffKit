@@ -5,6 +5,8 @@
  * to highlight exactly what changed within a line.
  */
 
+import { myersAlgorithm } from './algorithms/myers.js';
+
 /**
  * A segment of text with change information
  */
@@ -94,65 +96,43 @@ function tokenizeChars(text: string): string[] {
 }
 
 /**
- * Compare two tokens for equality based on options
+ * Comparison key of a token based on options
  */
-function tokensEqual(a: string, b: string, options: Required<WordDiffOptions>): boolean {
-  let tokenA = a;
-  let tokenB = b;
+function tokenKey(token: string, options: Required<WordDiffOptions>): string {
+  let key = token;
 
   if (options.ignoreCase) {
-    tokenA = tokenA.toLowerCase();
-    tokenB = tokenB.toLowerCase();
+    key = key.toLowerCase();
   }
 
   if (options.ignoreWhitespace) {
-    tokenA = tokenA.replace(/\s+/g, ' ');
-    tokenB = tokenB.replace(/\s+/g, ' ');
+    key = key.replace(/\s+/g, ' ');
   }
 
-  return tokenA === tokenB;
+  return key;
 }
 
 /**
- * Compute Longest Common Subsequence for tokens
+ * Compute Longest Common Subsequence for tokens.
+ * Uses the linear-space Myers algorithm (the previous dynamic-programming
+ * table needed O(m * n) memory and ran out of memory on long lines).
  */
 function computeTokenLCS(
   oldTokens: string[],
   newTokens: string[],
   options: Required<WordDiffOptions>
 ): Array<{ oldIdx: number; newIdx: number }> {
-  const m = oldTokens.length;
-  const n = newTokens.length;
+  const ops = myersAlgorithm.diff(
+    oldTokens.map((t) => tokenKey(t, options)),
+    newTokens.map((t) => tokenKey(t, options))
+  );
 
-  // Build LCS table
-  const dp: number[][] = Array(m + 1)
-    .fill(null)
-    .map(() => Array(n + 1).fill(0));
-
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      if (tokensEqual(oldTokens[i - 1]!, newTokens[j - 1]!, options)) {
-        dp[i]![j] = dp[i - 1]![j - 1]! + 1;
-      } else {
-        dp[i]![j] = Math.max(dp[i - 1]![j]!, dp[i]![j - 1]!);
-      }
-    }
-  }
-
-  // Backtrack to find LCS
   const lcs: Array<{ oldIdx: number; newIdx: number }> = [];
-  let i = m;
-  let j = n;
-
-  while (i > 0 && j > 0) {
-    if (tokensEqual(oldTokens[i - 1]!, newTokens[j - 1]!, options)) {
-      lcs.unshift({ oldIdx: i - 1, newIdx: j - 1 });
-      i--;
-      j--;
-    } else if (dp[i - 1]![j]! > dp[i]![j - 1]!) {
-      i--;
-    } else {
-      j--;
+  for (const op of ops) {
+    if (op.type === 'equal') {
+      for (let k = 0; k < op.oldEnd - op.oldStart; k++) {
+        lcs.push({ oldIdx: op.oldStart + k, newIdx: op.newStart + k });
+      }
     }
   }
 
@@ -323,17 +303,11 @@ function calculateLineSimilarity(a: string, b: string): number {
   if (a.length === 0 || b.length === 0) return 0;
 
   // Use a simple ratio based on LCS length
-  const lcs = computeTokenLCS(
-    tokenizeWords(a),
-    tokenizeWords(b),
-    defaultOptions
-  );
+  const aTokens = tokenizeWords(a);
+  const lcs = computeTokenLCS(aTokens, tokenizeWords(b), defaultOptions);
 
   const maxLen = Math.max(a.length, b.length);
-  const lcsLen = lcs.reduce((sum, match) => {
-    const aToken = tokenizeWords(a)[match.oldIdx] ?? '';
-    return sum + aToken.length;
-  }, 0);
+  const lcsLen = lcs.reduce((sum, match) => sum + (aTokens[match.oldIdx]?.length ?? 0), 0);
 
   return lcsLen / maxLen;
 }
@@ -376,6 +350,9 @@ export function findLinePairs(
 
   return pairs;
 }
+
+/** Above this many delete x add combinations, lines are paired by position */
+const MAX_SIMILARITY_PAIRS = 2500;
 
 /**
  * Enhanced change with word-level diff information
@@ -434,7 +411,16 @@ export function enhanceChangesWithWordDiff(
       const deletedLines = enhanced.slice(deleteStart, deleteEnd).map((c) => c.content);
       const addedLines = enhanced.slice(addStart, addEnd).map((c) => c.content);
 
-      const pairs = findLinePairs(deletedLines, addedLines);
+      // Similarity pairing compares every deleted line with every added line;
+      // for very large blocks fall back to pairing by position.
+      const pairs =
+        deletedLines.length * addedLines.length > MAX_SIMILARITY_PAIRS
+          ? Array.from({ length: Math.min(deletedLines.length, addedLines.length) }, (_, k) => ({
+              deleteIdx: k,
+              addIdx: k,
+              similarity: 0,
+            }))
+          : findLinePairs(deletedLines, addedLines);
 
       for (const pair of pairs) {
         const delChange = enhanced[deleteStart + pair.deleteIdx]!;

@@ -57,6 +57,18 @@ export interface Change {
   oldLineNumber?: number;
   newLineNumber?: number;
   tokens?: Token[];
+  /**
+   * Line terminator of this line in its source text: '\n', '\r\n', or ''
+   * for a last line without trailing newline. Set by DiffEngine (and by the
+   * unified diff parsers for CRLF lines / "\ No newline at end of file").
+   * Undefined means '\n'.
+   */
+  eol?: string;
+  /**
+   * Intra-line segments for changed lines that were paired with a similar
+   * line on the other side. Set when `granularity` is 'word' or 'char'.
+   */
+  segments?: Array<{ text: string; type: 'equal' | 'insert' | 'delete' }>;
 }
 
 /**
@@ -131,7 +143,7 @@ export interface DiffResult {
   newContent: string;
   options: DiffOptions;
   toJSON(): DiffJSON;
-  toUnifiedString(): string;
+  toUnifiedString(oldFileName?: string, newFileName?: string): string;
   toHTML(options?: HTMLRendererOptions): string;
 }
 
@@ -153,6 +165,12 @@ export interface DiffEngineOptions {
   ignoreCase?: boolean;
   trimLines?: boolean;
   ignoreBlankLines?: boolean;
+  /**
+   * Treat CRLF and LF as equal and ignore a missing newline at end of file.
+   * By default line terminators are compared exactly (like diff/git), so the
+   * unified diff reproduces the new text byte for byte.
+   */
+  ignoreLineEndings?: boolean;
 }
 
 /**
@@ -161,6 +179,8 @@ export interface DiffEngineOptions {
 export interface DiffPlugin {
   name: string;
   version: string;
+  /** Optional human-readable description */
+  description?: string;
   onInit?(engine: DiffEngineInterface): void;
   onBeforeDiff?(content: string): string;
   onAfterDiff?(result: DiffResult): DiffResult;

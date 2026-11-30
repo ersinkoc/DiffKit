@@ -16,6 +16,15 @@ export interface TokenPattern {
  * Create a tokenizer for a set of patterns
  */
 export function createTokenizer(patterns: TokenPattern[]): (content: string) => Token[] {
+  // Flags other than g/m (e.g. "i" for case-insensitive SQL keywords) cannot
+  // be expressed in one combined regex, so such pattern sets are matched one
+  // pattern at a time with sticky regexes (same "first alternative wins at the
+  // earliest position" semantics).
+  const needsPerPatternFlags = patterns.some((p) => /[^gmy]/.test(p.pattern.flags));
+  if (needsPerPatternFlags) {
+    return createStickyTokenizer(patterns);
+  }
+
   // Combine all patterns into a single regex with named groups
   const combinedPattern = patterns
     .map((p, i) => `(?<g${i}>${p.pattern.source})`)
@@ -36,6 +45,12 @@ export function createTokenizer(patterns: TokenPattern[]): (content: string) => 
       regex.lastIndex = 0;
 
       while ((match = regex.exec(line)) !== null) {
+        if (match[0].length === 0) {
+          // Never loop on an empty match
+          regex.lastIndex++;
+          continue;
+        }
+
         // Add plain text before match
         if (match.index > lastIndex) {
           tokens.push({
@@ -67,25 +82,75 @@ export function createTokenizer(patterns: TokenPattern[]): (content: string) => 
         lastIndex = match.index + match[0].length;
       }
 
-      // Add remaining text
-      if (lastIndex < line.length) {
-        tokens.push({
-          value: line.slice(lastIndex),
-          line: lineNum + 1,
-          column: lastIndex + 1,
-          type: 'plain',
-        });
+      pushLineEnd(tokens, line, lineNum, lastIndex, lines.length);
+    }
+
+    return tokens;
+  };
+}
+
+function pushLineEnd(tokens: Token[], line: string, lineNum: number, lastIndex: number, lineCount: number): void {
+  // Add remaining text
+  if (lastIndex < line.length) {
+    tokens.push({
+      value: line.slice(lastIndex),
+      line: lineNum + 1,
+      column: lastIndex + 1,
+      type: 'plain',
+    });
+  }
+
+  // Add newline token (except for last line)
+  if (lineNum < lineCount - 1) {
+    tokens.push({
+      value: '\n',
+      line: lineNum + 1,
+      column: line.length + 1,
+      type: 'newline',
+    });
+  }
+}
+
+function createStickyTokenizer(patterns: TokenPattern[]): (content: string) => Token[] {
+  const sticky = patterns.map((p) => ({
+    type: p.type,
+    regex: new RegExp(p.pattern.source, p.pattern.flags.replace(/[gy]/g, '') + 'y'),
+  }));
+
+  return (content: string): Token[] => {
+    const tokens: Token[] = [];
+    const lines = content.split('\n');
+
+    for (let lineNum = 0; lineNum < lines.length; lineNum++) {
+      const line = lines[lineNum]!;
+      let lastIndex = 0;
+      let pos = 0;
+
+      while (pos < line.length) {
+        let matched: { type: string; value: string } | null = null;
+        for (const { type, regex } of sticky) {
+          regex.lastIndex = pos;
+          const match = regex.exec(line);
+          if (match && match[0].length > 0) {
+            matched = { type, value: match[0] };
+            break;
+          }
+        }
+
+        if (!matched) {
+          pos++;
+          continue;
+        }
+
+        if (pos > lastIndex) {
+          tokens.push({ value: line.slice(lastIndex, pos), line: lineNum + 1, column: lastIndex + 1, type: 'plain' });
+        }
+        tokens.push({ value: matched.value, line: lineNum + 1, column: pos + 1, type: matched.type });
+        pos += matched.value.length;
+        lastIndex = pos;
       }
 
-      // Add newline token (except for last line)
-      if (lineNum < lines.length - 1) {
-        tokens.push({
-          value: '\n',
-          line: lineNum + 1,
-          column: line.length + 1,
-          type: 'newline',
-        });
-      }
+      pushLineEnd(tokens, line, lineNum, lastIndex, lines.length);
     }
 
     return tokens;

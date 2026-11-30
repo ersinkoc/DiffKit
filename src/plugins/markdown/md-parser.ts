@@ -8,7 +8,7 @@ import type { MarkdownBlock } from '../types.js';
  * Parse markdown into blocks
  */
 export function parseMarkdown(content: string): MarkdownBlock[] {
-  const lines = content.split('\n');
+  const lines = content.split(/\r?\n/);
   const blocks: MarkdownBlock[] = [];
   let i = 0;
 
@@ -16,7 +16,8 @@ export function parseMarkdown(content: string): MarkdownBlock[] {
     const result = parseBlock(lines, i);
     if (result) {
       blocks.push(result.block);
-      i = result.endIndex;
+      // Always make progress, even if a block parser consumed nothing
+      i = result.endIndex > i ? result.endIndex : i + 1;
     } else {
       i++;
     }
@@ -418,6 +419,6 @@ function stripInlineMarkdown(text: string): string {
     .replace(/_([^_]+)_/g, '$1')
     .replace(/~~([^~]+)~~/g, '$1') // Strikethrough
     .replace(/`([^`]+)`/g, '$1') // Inline code
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // Links
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1'); // Images
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1') // Images (before links: "![alt](src)" contains a link)
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'); // Links
 }

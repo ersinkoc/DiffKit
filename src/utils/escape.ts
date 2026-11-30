@@ -18,14 +18,26 @@ export function escapeHtml(str: string): string {
  * Unescape HTML entities
  */
 export function unescapeHtml(str: string): string {
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, '/');
+  // Single pass, so "&amp;lt;" becomes "&lt;" (not "<")
+  return str.replace(/&(amp|lt|gt|quot|#039|#x27|#x2F);/gi, (match, name: string) => {
+    switch (name.toLowerCase()) {
+      case 'amp':
+        return '&';
+      case 'lt':
+        return '<';
+      case 'gt':
+        return '>';
+      case 'quot':
+        return '"';
+      case '#039':
+      case '#x27':
+        return "'";
+      case '#x2f':
+        return '/';
+      default:
+        return match;
+    }
+  });
 }
 
 /**

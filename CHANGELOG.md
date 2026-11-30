@@ -5,6 +5,90 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+
+- **CommonJS build was unusable**: `require('@oxog/diffkit')` (and every subpath)
+  failed with `Cannot find module './core/diff-engine.js'` because the CommonJS
+  output was loaded as ESM. CommonJS consumers now get real CommonJS, and
+  TypeScript resolves separate declarations for `import` and `require`.
+- **Myers diff ran out of memory** on large inputs: it stored a full copy of its
+  state for every edit step (O(D·(N+M)) memory), so comparing two rewritten
+  8,000-line files crashed Node with "heap out of memory". It now uses the
+  linear-space variant (O(N+M) memory), skips lines that occur on only one side,
+  and builds its output in linear time. Patience/Histogram, which fall back to
+  Myers, benefit as well; Histogram picks split points so its recursion stays shallow.
+- **Patience diff produced invalid edit scripts** (lines both kept and deleted,
+  wrong indices) when unique lines were reordered, e.g. `a,c,d` → `d,a,c`.
+- **Unified diff output was not a valid patch**: missing final newline, no
+  `\ No newline at end of file` markers, `-1,0` instead of `-0,0` for empty
+  files and an off-by-one start line for pure insertions. `patch` rejected it
+  ("malformed patch"); it now applies with GNU `patch` and `git apply`.
+- **Trailing-newline and CRLF/LF changes were invisible**: `createDiff('a\n', 'a')`
+  and `createDiff('a\r\n', 'a\n')` reported no changes and produced an empty patch.
+- **Parsing unified diffs**: deleted lines starting with `-- ` (or added lines
+  starting with `++ `) were taken for file headers, and a trailing newline after
+  the last hunk added a phantom context line. Hunks are now parsed by their
+  header counts; CRLF lines and `\ No newline at end of file` are understood.
+- **`applyDiff` silently corrupted content** when the patch did not match; it now
+  verifies context/deleted lines and throws. It also reproduces line endings
+  exactly and handles insertions into empty files.
+- **`ignoreCase` / `ignoreWhitespace` showed normalized text** (lower-cased or
+  whitespace-stripped) in hunks instead of the original lines.
+- **`ignoreBlankLines` produced wrong line numbers and hunk headers.**
+- **`granularity: 'word' | 'char'` was ignored**; changed line pairs now get
+  intra-line `segments`.
+- `toHTML(options)` ignored its options; `DiffEngine#getTheme()` returned
+  `undefined` for theme names; `HTMLRenderer({ theme })` had no effect on the output.
+- Word-level diff used an O(m·n) table per line (out of memory on very long lines).
+- Markdown parser hung forever (and grew memory) on CRLF input; images were
+  turned into `!alt` in plain text.
+- `deepMerge`/`deepClone` replaced the result's prototype for `__proto__` keys;
+  `deepClone` overflowed the stack on cycles and lost RegExp/class prototypes.
+- `unescapeHtml` and the HTML text plugin decoded `&amp;lt;` to `<` (double
+  decoding); numeric entities above U+FFFF were broken.
+- HTML DOM plugin: attribute values were serialized unescaped (attribute
+  injection), the whole document became one line (diffs were useless), and
+  parsing was quadratic. HTML text plugin removed all line breaks.
+- `createTheme({ extends })` ignored every base except `github-dark` and shared
+  (and let you mutate) the preset's objects; theme names/values could break out
+  of the generated CSS.
+- `getTheme`, `getTokenizer`, `isLanguageSupported` and `detectLanguage` matched
+  `Object.prototype` keys such as `__proto__` or `constructor`.
+- SQL keywords in lower case were not highlighted (per-pattern regex flags were dropped);
+  `syntaxPlugin({ language })` ignored the language unless registered on an engine.
+- React: `DiffView`/`UnifiedView`/`SplitView`/`InlineView` overrode the
+  surrounding `ThemeProvider` theme with github-dark; `useCopyToClipboard` left
+  its status timer running after unmount.
+- Semantic JSON diff: `ignorePaths` treated `.`, `[`, `(` as regex syntax.
+
+### Added
+
+- `ignoreLineEndings` option (treat CRLF/LF as equal and ignore the final newline).
+- `Change.eol` and `Change.segments`; `toUnifiedString(oldFileName?, newFileName?)`.
+- Property tests against a reference LCS and round-trip tests with GNU `patch` / `git apply`.
+- Package verification (`npm run test:package`), CI workflow and a manual publish workflow.
+
+### Changed
+
+- Line terminators are now compared by default, like `diff`/`git`: CRLF vs LF
+  and a missing final newline are reported as changes. Use `ignoreLineEndings: true`
+  for the previous behavior. Appending a line to a file without a trailing newline
+  now shows the last line as changed (`-b`, `+b`, `+c`), as `diff` does.
+- Only `\n` ends a line in `DiffEngine` (a lone `\r` stays part of the line), as in `git`.
+- `toUnifiedString()` ends with a newline; hunk headers for empty ranges use the
+  standard "line before" start (`@@ -0,0 +1 @@`).
+- `toHTML()` uses the full HTML renderer; HTML renderers add the theme's CSS
+  variables (`style`) and `data-theme` to the root element.
+- `stripHtmlTags`/`getVisibleText` keep line breaks.
+- React: `ThemeProvider` follows later changes of its `theme` prop; `useDiff`
+  no longer updates state during render (`loading` is always `false`);
+  `useDiffAsync` recomputes when `ignoreWhitespace`/`ignoreCase` change.
+- `deepMerge`/`shallowMerge` accept any object type (not only index-signature records).
+- Package layout: `dist/esm` and `dist/cjs` each ship their own `.d.ts`;
+  `dist/types` and source maps are no longer published. `./package.json` is exported.
+
 ## [1.0.0] - 2026-01-01
 
 ### Added

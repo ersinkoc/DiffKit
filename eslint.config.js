@@ -36,6 +36,7 @@ export default [
         window: 'readonly',
         document: 'readonly',
         navigator: 'readonly',
+        performance: 'readonly',
         setTimeout: 'readonly',
         clearTimeout: 'readonly',
         setInterval: 'readonly',
@@ -56,6 +57,18 @@ export default [
       'prefer-const': 'error',
       'no-var': 'error',
     },
+  },
+  {
+    // Smoke tests run by scripts/check-package.mjs against the packed archive
+    files: ['tests/package/**/*.mjs', 'tests/package/**/*.cjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      globals: { console: 'readonly', require: 'readonly', process: 'readonly' },
+    },
+  },
+  {
+    files: ['tests/package/**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
   },
   {
     ignores: ['dist/**', 'node_modules/**', 'website/**', 'docs/**', '*.config.js'],

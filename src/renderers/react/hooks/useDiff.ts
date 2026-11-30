@@ -15,9 +15,6 @@ export function useDiff(
   newContent: string,
   options?: DiffOptions
 ): UseDiffResult {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
   // Memoize options to prevent unnecessary recalculations
   const memoizedOptions = useMemo(
     () => ({
@@ -36,22 +33,16 @@ export function useDiff(
     ]
   );
 
-  // Compute diff
-  const result = useMemo(() => {
+  // Compute diff synchronously (no state updates during render)
+  const computed = useMemo((): { result: DiffResult | null; error: Error | null } => {
     try {
-      setLoading(true);
-      setError(null);
-      const diff = createDiff(oldContent, newContent, memoizedOptions);
-      setLoading(false);
-      return diff;
+      return { result: createDiff(oldContent, newContent, memoizedOptions), error: null };
     } catch (err) {
-      setLoading(false);
-      setError(err instanceof Error ? err : new Error(String(err)));
-      return null;
+      return { result: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
   }, [oldContent, newContent, memoizedOptions]);
 
-  return { result, loading, error };
+  return { result: computed.result, loading: false, error: computed.error };
 }
 
 /**
@@ -98,7 +89,15 @@ export function useDiffAsync(
     return () => {
       cancelled = true;
     };
-  }, [oldContent, newContent, options?.algorithm, options?.granularity, options?.context]);
+  }, [
+    oldContent,
+    newContent,
+    options?.algorithm,
+    options?.granularity,
+    options?.context,
+    options?.ignoreWhitespace,
+    options?.ignoreCase,
+  ]);
 
   return { result, loading, error };
 }

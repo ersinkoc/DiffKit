@@ -4,7 +4,7 @@
  * Provides clipboard functionality for copying diff content.
  */
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Hunk, Change, DiffResult } from '../../../core/types.js';
 
 /**
@@ -148,6 +148,9 @@ export function useCopyToClipboard(
       timeoutRef.current = null;
     }
   }, []);
+
+  // Clear a pending status reset on unmount
+  useEffect(() => resetStatus, [resetStatus]);
 
   const setStatusWithTimeout = useCallback(
     (newStatus: CopyStatus) => {

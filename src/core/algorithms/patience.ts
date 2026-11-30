@@ -7,6 +7,7 @@
 import type { DiffAlgorithm, DiffOperation } from '../types.js';
 import { findUniqueLines, patienceLCS } from './lcs.js';
 import { myersAlgorithm } from './myers.js';
+import { mergeOperations, pushShifted } from './operations.js';
 
 /**
  * Patience diff algorithm implementation
@@ -113,7 +114,7 @@ function patienceDiff(
       midNewStart,
       midNewEnd
     );
-    operations.push(...midOps);
+    pushShifted(operations, midOps, 0, 0);
   }
 
   // Build operations for common suffix
@@ -153,13 +154,9 @@ function patienceDiffMiddle(
     // No unique lines found, fall back to Myers
     const myersOps = myersAlgorithm.diff(oldRange, newRange);
     // Adjust indices
-    return myersOps.map((op) => ({
-      ...op,
-      oldStart: op.oldStart + oldStart,
-      oldEnd: op.oldEnd + oldStart,
-      newStart: op.newStart + newStart,
-      newEnd: op.newEnd + newStart,
-    }));
+    const shifted: DiffOperation[] = [];
+    pushShifted(shifted, myersOps, oldStart, newStart);
+    return shifted;
   }
 
   // Convert unique lines to array and find LIS
@@ -169,13 +166,9 @@ function patienceDiffMiddle(
   if (lcs.length === 0) {
     // No common subsequence, fall back to Myers
     const myersOps = myersAlgorithm.diff(oldRange, newRange);
-    return myersOps.map((op) => ({
-      ...op,
-      oldStart: op.oldStart + oldStart,
-      oldEnd: op.oldEnd + oldStart,
-      newStart: op.newStart + newStart,
-      newEnd: op.newEnd + newStart,
-    }));
+    const shifted: DiffOperation[] = [];
+    pushShifted(shifted, myersOps, oldStart, newStart);
+    return shifted;
   }
 
   // Recursively diff between anchor points
@@ -196,15 +189,7 @@ function patienceDiffMiddle(
       );
 
       // Adjust indices
-      for (const op of beforeOps) {
-        operations.push({
-          ...op,
-          oldStart: op.oldStart + oldStart,
-          oldEnd: op.oldEnd + oldStart,
-          newStart: op.newStart + newStart,
-          newEnd: op.newEnd + newStart,
-        });
-      }
+      pushShifted(operations, beforeOps, oldStart, newStart);
     }
 
     // Add the anchor as equal
@@ -236,51 +221,10 @@ function patienceDiffMiddle(
     );
 
     // Adjust indices
-    for (const op of afterOps) {
-      operations.push({
-        ...op,
-        oldStart: op.oldStart + oldStart,
-        oldEnd: op.oldEnd + oldStart,
-        newStart: op.newStart + newStart,
-        newEnd: op.newEnd + newStart,
-      });
-    }
+    pushShifted(operations, afterOps, oldStart, newStart);
   }
 
   return operations;
-}
-
-/**
- * Merge consecutive operations of the same type
- */
-function mergeOperations(operations: DiffOperation[]): DiffOperation[] {
-  if (operations.length === 0) {
-    return [];
-  }
-
-  const merged: DiffOperation[] = [];
-  let current = operations[0]!;
-
-  for (let i = 1; i < operations.length; i++) {
-    const op = operations[i]!;
-
-    if (op.type === current.type && op.oldStart === current.oldEnd && op.newStart === current.newEnd) {
-      current = {
-        type: current.type,
-        oldStart: current.oldStart,
-        oldEnd: op.oldEnd,
-        newStart: current.newStart,
-        newEnd: op.newEnd,
-        lines: [...current.lines, ...op.lines],
-      };
-    } else {
-      merged.push(current);
-      current = op;
-    }
-  }
-
-  merged.push(current);
-  return merged;
 }
 
 export default patienceAlgorithm;

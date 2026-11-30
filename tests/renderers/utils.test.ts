@@ -212,7 +212,7 @@ describe('highlightMatch', () => {
   });
 
   it('should return escaped text when no match', () => {
-    expect(highlightMatch('hello <world>', '')).toBe('hello &lt;world&gt;');
+    expect(highlightMatch('hello <world>', '', 'match')).toBe('hello &lt;world&gt;');
   });
 
   it('should escape HTML in original text', () => {

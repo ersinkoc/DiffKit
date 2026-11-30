@@ -1,12 +1,15 @@
 {
   "name": "@oxog/diffkit",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Universal diff toolkit with zero dependencies — compare anything, customize everything",
   "author": "Ersin Koc",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ersinkoc/diffkit.git"
+    "url": "git+https://github.com/ersinkoc/DiffKit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ersinkoc/DiffKit/issues"
   },
   "homepage": "https://diffkit.oxog.dev",
   "keywords": [
@@ -25,43 +28,79 @@
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
-  "types": "./dist/types/index.d.ts",
+  "types": "./dist/cjs/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js",
-      "types": "./dist/types/index.d.ts"
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
     },
     "./react": {
-      "import": "./dist/esm/renderers/react/index.js",
-      "require": "./dist/cjs/renderers/react/index.js",
-      "types": "./dist/types/renderers/react/index.d.ts"
+      "import": {
+        "types": "./dist/esm/renderers/react/index.d.ts",
+        "default": "./dist/esm/renderers/react/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/renderers/react/index.d.ts",
+        "default": "./dist/cjs/renderers/react/index.js"
+      }
     },
     "./plugins/syntax": {
-      "import": "./dist/esm/plugins/syntax/index.js",
-      "require": "./dist/cjs/plugins/syntax/index.js",
-      "types": "./dist/types/plugins/syntax/index.d.ts"
+      "import": {
+        "types": "./dist/esm/plugins/syntax/index.d.ts",
+        "default": "./dist/esm/plugins/syntax/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugins/syntax/index.d.ts",
+        "default": "./dist/cjs/plugins/syntax/index.js"
+      }
     },
     "./plugins/html-dom": {
-      "import": "./dist/esm/plugins/html-dom/index.js",
-      "require": "./dist/cjs/plugins/html-dom/index.js",
-      "types": "./dist/types/plugins/html-dom/index.d.ts"
+      "import": {
+        "types": "./dist/esm/plugins/html-dom/index.d.ts",
+        "default": "./dist/esm/plugins/html-dom/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugins/html-dom/index.d.ts",
+        "default": "./dist/cjs/plugins/html-dom/index.js"
+      }
     },
     "./plugins/html-text": {
-      "import": "./dist/esm/plugins/html-text/index.js",
-      "require": "./dist/cjs/plugins/html-text/index.js",
-      "types": "./dist/types/plugins/html-text/index.d.ts"
+      "import": {
+        "types": "./dist/esm/plugins/html-text/index.d.ts",
+        "default": "./dist/esm/plugins/html-text/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugins/html-text/index.d.ts",
+        "default": "./dist/cjs/plugins/html-text/index.js"
+      }
     },
     "./plugins/markdown": {
-      "import": "./dist/esm/plugins/markdown/index.js",
-      "require": "./dist/cjs/plugins/markdown/index.js",
-      "types": "./dist/types/plugins/markdown/index.d.ts"
+      "import": {
+        "types": "./dist/esm/plugins/markdown/index.d.ts",
+        "default": "./dist/esm/plugins/markdown/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugins/markdown/index.d.ts",
+        "default": "./dist/cjs/plugins/markdown/index.js"
+      }
     },
     "./themes": {
-      "import": "./dist/esm/themes/index.js",
-      "require": "./dist/cjs/themes/index.js",
-      "types": "./dist/types/themes/index.d.ts"
-    }
+      "import": {
+        "types": "./dist/esm/themes/index.d.ts",
+        "default": "./dist/esm/themes/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/themes/index.d.ts",
+        "default": "./dist/cjs/themes/index.js"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -69,18 +108,18 @@
     "LICENSE",
     "CHANGELOG.md"
   ],
+  "sideEffects": false,
   "scripts": {
-    "dev": "node --max-old-space-size=4096 ./node_modules/vitest/vitest.mjs",
-    "test": "node --max-old-space-size=4096 ./node_modules/vitest/vitest.mjs run",
-    "test:coverage": "node --max-old-space-size=4096 ./node_modules/vitest/vitest.mjs run --coverage",
-    "build": "npm run build:esm && npm run build:cjs && npm run build:types",
-    "build:esm": "tsc -p tsconfig.build.json",
-    "build:cjs": "tsc -p tsconfig.cjs.json",
-    "build:types": "tsc -p tsconfig.build.json --declaration --emitDeclarationOnly --outDir dist/types",
-    "lint": "eslint src tests",
-    "typecheck": "tsc --noEmit",
+    "dev": "vitest",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:package": "node scripts/check-package.mjs",
+    "build": "node scripts/build.mjs",
+    "lint": "eslint src tests --max-warnings=0",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.test.json",
     "format": "prettier --write .",
-    "prepublishOnly": "npm run lint && npm run test && npm run build",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package",
     "website:dev": "cd website && npm run dev",
     "website:build": "cd website && npm run build"
   },

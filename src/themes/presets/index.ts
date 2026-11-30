@@ -30,7 +30,7 @@ export const themes: Record<string, Theme> = {
  * Get a theme by name
  */
 export function getTheme(name: string): Theme | undefined {
-  return themes[name];
+  return Object.prototype.hasOwnProperty.call(themes, name) ? themes[name] : undefined;
 }
 
 /**

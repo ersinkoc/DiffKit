@@ -36,14 +36,37 @@ const diff = createDiff(
 );
 
 console.log(diff.stats);
-// { additions: 1, deletions: 1, changes: 2, similarity: 0.5 }
+// { additions: 1, deletions: 1, changes: 2, oldLineCount: 1, newLineCount: 1 }
 
-// Get unified diff string
-console.log(diff.toUnifiedString());
+// Get unified diff string (accepted by `patch` and `git apply`)
+console.log(diff.toUnifiedString('a/greeting.txt', 'b/greeting.txt'));
 
-// Get HTML output
-console.log(diff.toHTML());
+// Get HTML output (mode: 'unified' | 'split' | 'inline')
+console.log(diff.toHTML({ mode: 'split' }));
 ```
+
+### Applying patches
+
+```typescript
+import { createDiff, parseUnifiedDiffFull, applyDiff, reverseDiff } from '@oxog/diffkit';
+
+const patch = createDiff(oldText, newText).toUnifiedString();
+const parsed = parseUnifiedDiffFull(patch);
+
+applyDiff(oldText, parsed) === newText; // true, byte for byte
+applyDiff(newText, reverseDiff(parsed)) === oldText; // true
+```
+
+`applyDiff` checks every context and deleted line and throws if the patch does
+not match the content, instead of silently producing a corrupted result.
+
+### Line endings
+
+Lines are compared together with their terminators, like `diff` and `git`:
+a CRLF line differs from the same LF line, and a missing newline at the end of
+the file is a change (shown as `\ No newline at end of file` in unified output).
+Pass `ignoreLineEndings: true` to treat CRLF and LF as equal and ignore the final
+newline. `ignoreWhitespace` and `trimLines` also ignore line terminators.
 
 ### Using DiffEngine
 
@@ -84,7 +107,12 @@ function App() {
 ## Algorithms
 
 ### Myers (Default)
-The classic O(ND) diff algorithm. Best for general-purpose text diffing.
+The classic O(ND) diff algorithm; always produces a minimal diff. It uses the
+linear-space variant, so memory is O(N + M). Lines that occur on only one side
+are set aside before the search, so even fully rewritten 100k-line files diff in
+milliseconds. The worst case is many changes among lines that repeat on both
+sides (for example a 20k-line file compared with its reversal), which takes
+seconds; Patience and Histogram are much faster there.
 
 ```typescript
 createDiff(old, new, { algorithm: 'myers' });
@@ -134,18 +162,22 @@ const html = renderer.render(diff);
 ## Plugins
 
 ### Syntax Plugin
-Adds syntax highlighting for supported languages.
+Provides a syntax tokenizer for supported languages.
 
 ```typescript
 import { syntaxPlugin } from '@oxog/diffkit';
 
-engine.use(syntaxPlugin({
-  language: 'typescript',
-  highlightChanges: true,
-}));
+const syntax = syntaxPlugin({ language: 'typescript' });
+engine.use(syntax);
+
+const tokens = syntax.tokenize!('const a = 1;'); // [{ value: 'const', type: 'keyword', ... }, ...]
 ```
 
-Supported languages: `javascript`, `typescript`, `python`, `css`, `html`, `json`, `markdown`
+Note: the built-in HTML and React renderers do not apply these tokens yet, so
+registering the plugin does not change their output; use `tokenize` to build
+your own highlighting.
+
+Supported languages: `javascript`, `typescript`, `python`, `css`, `html`, `json`, `markdown`, `go`, `rust`, `java`, `cpp`, `sql`
 
 ### HTML DOM Plugin
 Structure-aware HTML diffing.
@@ -155,12 +187,16 @@ import { htmlDomPlugin } from '@oxog/diffkit';
 
 engine.use(htmlDomPlugin({
   ignoreComments: true,
-  normalizeWhitespace: true,
+  ignoreAttributes: ['class'],
+  preserveWhitespace: false, // default: collapse insignificant whitespace
 }));
 ```
 
+The HTML is parsed and re-serialized with one block-level element per line, so
+the diff points at the block that changed.
+
 ### HTML Text Plugin
-Text-based HTML diffing with tag stripping.
+Text-based HTML diffing with tag stripping (line breaks are kept).
 
 ```typescript
 import { htmlTextPlugin } from '@oxog/diffkit';
@@ -172,15 +208,20 @@ engine.use(htmlTextPlugin({
 ```
 
 ### Markdown Plugin
-Markdown-aware diffing.
+Markdown normalization before diffing.
 
 ```typescript
 import { markdownPlugin } from '@oxog/diffkit';
 
-engine.use(markdownPlugin({
-  preserveStructure: true,
-}));
+// Re-serialize the parsed blocks (normalizes list markers, spacing, ...)
+engine.use(markdownPlugin({ ignoreFormatting: true }));
+
+// Diff only the plain text (inline formatting, links and images removed)
+engine.use(markdownPlugin({ preserveStructure: false, ignoreFormatting: true }));
 ```
+
+With the default options (`preserveStructure: true, ignoreFormatting: false`)
+the content is diffed unchanged.
 
 ## Theming
 
@@ -234,15 +275,22 @@ Creates a diff result between two strings.
 
 **Options:**
 - `algorithm`: `'myers'` | `'patience'` | `'histogram'` (default: `'myers'`)
-- `granularity`: `'line'` | `'word'` | `'char'` (default: `'line'`)
+- `granularity`: `'line'` | `'word'` | `'char'` (default: `'line'`). Hunks are
+  always line based; with `'word'` or `'char'`, changed lines that pair with a
+  similar line on the other side get intra-line `segments`.
 - `context`: number (default: 3)
 - `ignoreCase`: boolean (default: false)
-- `ignoreWhitespace`: boolean (default: false)
+- `ignoreWhitespace`: boolean | `'all'` | `'leading'` | `'trailing'` | `'collapse'` (default: false)
+- `trimLines`: boolean (default: false)
+- `ignoreBlankLines`: boolean (default: false). Changes consisting only of blank lines are not reported.
+- `ignoreLineEndings`: boolean (default: false)
+
+Hunks always show the original lines, even when comparison ignores case or whitespace.
 
 **Returns:** `DiffResult` with methods:
 - `toJSON()` - Get serializable object
-- `toUnifiedString()` - Get unified diff string
-- `toHTML(options?)` - Get HTML output
+- `toUnifiedString(oldFileName?, newFileName?)` - Get unified diff string
+- `toHTML(options?)` - Get HTML output (same options as `HTMLRenderer`)
 
 ### DiffEngine
 
@@ -269,6 +317,9 @@ const html = renderer.render(result);
 const htmlWithWordDiff = renderer.renderWithWordDiff(result);
 ```
 
+The selected theme is applied as CSS variables on the root element. All line
+content is HTML-escaped.
+
 ## Browser Support
 
 - Chrome 80+
@@ -287,5 +338,5 @@ Ersin Koc
 ## Links
 
 - [Website](https://diffkit.oxog.dev)
-- [GitHub](https://github.com/ersinkoc/diffkit)
+- [GitHub](https://github.com/ersinkoc/DiffKit)
 - [NPM](https://www.npmjs.com/package/@oxog/diffkit)

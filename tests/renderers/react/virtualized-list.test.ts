@@ -35,7 +35,7 @@ describe('useFlattenedDiffLines', () => {
         lines.push({
           type: change.type,
           content: change.content,
-          oldLineNumber: change.oldLineNumber,
+          oldLineNumber: 'oldLineNumber' in change ? change.oldLineNumber : undefined,
           newLineNumber: change.newLineNumber,
           hunkIndex,
         });
@@ -108,7 +108,7 @@ describe('useFlattenedDiffLines', () => {
         lines.push({
           type: change.type,
           content: change.content,
-          oldLineNumber: change.oldLineNumber,
+          oldLineNumber: 'oldLineNumber' in change ? change.oldLineNumber : undefined,
           newLineNumber: change.newLineNumber,
           hunkIndex,
         });
