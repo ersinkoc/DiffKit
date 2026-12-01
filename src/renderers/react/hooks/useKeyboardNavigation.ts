@@ -92,8 +92,12 @@ export interface KeyboardNavigationResult {
   navigateFirst: () => void;
   /** Navigate to last item */
   navigateLast: () => void;
-  /** Container ref to attach to the scrollable container */
-  containerRef: RefObject<HTMLDivElement | null>;
+  /**
+   * Container ref to attach to the scrollable container (`<div ref={containerRef}>`).
+   * Typed as what `useRef<HTMLDivElement>(null)` returns, so it is accepted by the
+   * `ref` prop with both @types/react 18 and 19. `current` is `null` until mounted.
+   */
+  containerRef: RefObject<HTMLDivElement>;
   /** Props to spread on the container */
   containerProps: {
     tabIndex: number;

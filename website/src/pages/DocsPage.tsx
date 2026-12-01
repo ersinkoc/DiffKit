@@ -587,8 +587,7 @@ function MyComponent({ oldText, newText }: { oldText: string; newText: string })
         <code>Space</code> select and <code>Escape</code> cancels. The returned props include
         <code> role</code>, <code>aria-selected</code> and <code>aria-activedescendant</code>.
       </p>
-      <CodeBlock code={`import type { RefObject } from 'react';
-import { useKeyboardNavigation } from '@oxog/diffkit/react';
+      <CodeBlock code={`import { useKeyboardNavigation } from '@oxog/diffkit/react';
 
 function DiffWithKeyboard({ lines }: { lines: string[] }) {
   const { focusedIndex, containerRef, containerProps, getItemProps } =
@@ -597,8 +596,7 @@ function DiffWithKeyboard({ lines }: { lines: string[] }) {
     });
 
   return (
-    // The cast is only needed with @types/react 18 (its ref prop rejects RefObject<T | null>)
-    <div ref={containerRef as RefObject<HTMLDivElement>} {...containerProps}>
+    <div ref={containerRef} {...containerProps}>
       {lines.map((line, i) => (
         <div
           key={i}
