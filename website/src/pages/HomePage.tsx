@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { createDiff, type Change, type DiffSegment } from '@oxog/diffkit';
+import pkg from '@oxog/diffkit/package.json';
 
 // Animation variants
 const fadeInUp = {
@@ -81,49 +83,49 @@ const features = [
   {
     icon: icons.algorithm,
     title: 'Multiple Algorithms',
-    description: 'Myers, Patience, and Histogram algorithms optimized for different use cases.',
+    description: 'Myers (minimal, linear memory), Patience and Histogram for more readable code diffs.',
     color: 'from-purple-500 to-pink-500',
   },
   {
     icon: icons.view,
     title: 'Flexible Views',
-    description: 'Unified, Split, and Inline views with virtual scrolling for large diffs.',
+    description: 'Unified, Split, and Inline HTML views, plus a virtualized React view for large diffs.',
     color: 'from-orange-500 to-red-500',
   },
   {
     icon: icons.syntax,
-    title: 'Syntax Highlighting',
-    description: 'Built-in support for JavaScript, TypeScript, Python, Go, Rust, Java, C++, SQL, and more.',
+    title: 'Syntax Tokenizers',
+    description: 'Tokenizers for JavaScript, TypeScript, Python, Go, Rust, Java, C++, SQL, CSS, HTML, JSON and Markdown.',
     color: 'from-green-500 to-emerald-500',
   },
   {
     icon: icons.theme,
     title: 'Theming System',
-    description: 'Five beautiful themes with CSS variables and custom theme support.',
+    description: 'Five built-in themes, CSS variables and custom themes via createTheme.',
     color: 'from-pink-500 to-rose-500',
   },
   {
     icon: icons.react,
     title: 'React Components',
-    description: 'Ready-to-use React components with hooks, keyboard navigation, and accessibility.',
+    description: 'DiffView, UnifiedView, SplitView and InlineView, plus hooks for diffing, themes, keyboard navigation and copying.',
     color: 'from-cyan-500 to-blue-500',
   },
   {
     icon: moreIcons.word,
     title: 'Word-Level Diffs',
-    description: 'Character and word-level highlighting to show exactly what changed within lines.',
+    description: 'Word and character segments show exactly what changed within a modified line.',
     color: 'from-yellow-500 to-orange-500',
   },
   {
     icon: moreIcons.semantic,
-    title: 'Semantic Diff',
-    description: 'Structure-aware diffing for JSON and YAML with path-based change reporting.',
+    title: 'Real Patches',
+    description: 'toUnifiedString() output applies with GNU patch and git apply; parse, apply and reverse patches too.',
     color: 'from-indigo-500 to-purple-500',
   },
   {
     icon: moreIcons.move,
-    title: 'Move Detection',
-    description: 'Detect moved and copied blocks of code with exact and fuzzy matching.',
+    title: 'Line-Ending Aware',
+    description: 'CRLF vs LF and a missing final newline are real changes, like diff and git; opt out with ignoreLineEndings.',
     color: 'from-teal-500 to-green-500',
   },
 ];
@@ -146,45 +148,107 @@ function FeatureCard({ feature, index }: { feature: typeof features[0]; index: n
   );
 }
 
+// The demo below is computed in the browser by @oxog/diffkit itself.
+const DEMO_OLD = `function greet(name) {
+  const greeting = "Hello, " + name;
+  console.log(greeting);
+  return true;
+}
+`;
+
+const DEMO_NEW = `function greet(name, punctuation = "!") {
+  const greeting = "Hello, " + name + punctuation;
+  console.log(greeting);
+  return greeting;
+}
+`;
+
+type InlinePart = { text: string; type: DiffSegment['type'] };
+type InlineLine =
+  | { kind: 'normal' | 'remove' | 'add'; line?: number; content: string }
+  | { kind: 'merged'; line?: number; parts: InlinePart[] };
+
+// Merge the old/new word segments of a paired line into one inline line.
+function mergeSegments(oldSegs: DiffSegment[], newSegs: DiffSegment[]): InlinePart[] {
+  const parts: InlinePart[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < oldSegs.length || j < newSegs.length) {
+    if (i < oldSegs.length && oldSegs[i].type === 'delete') {
+      parts.push(oldSegs[i++]);
+    } else if (j < newSegs.length && newSegs[j].type === 'insert') {
+      parts.push(newSegs[j++]);
+    } else {
+      parts.push(oldSegs[i] ?? newSegs[j]);
+      i++;
+      j++;
+    }
+  }
+  return parts;
+}
+
+function buildInline(changes: Change[]): InlineLine[] {
+  const out: InlineLine[] = [];
+  let k = 0;
+  while (k < changes.length) {
+    const c = changes[k];
+    if (c.type === 'normal') {
+      out.push({ kind: 'normal', line: c.newLineNumber, content: c.content });
+      k++;
+      continue;
+    }
+    // A run of deleted/added lines; pair lines that DiffKit gave word segments.
+    const dels: Change[] = [];
+    const adds: Change[] = [];
+    while (k < changes.length && changes[k].type !== 'normal') {
+      (changes[k].type === 'delete' ? dels : adds).push(changes[k]);
+      k++;
+    }
+    const pairedAdds = adds.filter((a) => a.segments);
+    let p = 0;
+    for (const d of dels) {
+      const a = d.segments ? pairedAdds[p] : undefined;
+      if (d.segments && a?.segments) {
+        p++;
+        out.push({ kind: 'merged', line: a.newLineNumber, parts: mergeSegments(d.segments, a.segments) });
+      } else {
+        out.push({ kind: 'remove', line: d.oldLineNumber, content: d.content });
+      }
+    }
+    for (const a of adds) {
+      if (!a.segments || !pairedAdds.slice(0, p).includes(a)) {
+        out.push({ kind: 'add', line: a.newLineNumber, content: a.content });
+      }
+    }
+  }
+  return out;
+}
+
 function DiffDemo() {
   const [viewMode, setViewMode] = useState<'unified' | 'split' | 'inline'>('unified');
 
+  const { hunks, changes } = useMemo(() => {
+    const result = createDiff(DEMO_OLD, DEMO_NEW, { granularity: 'word' });
+    return { hunks: result.hunks, changes: result.hunks.flatMap((h) => h.changes) };
+  }, []);
+
   const diffLines = {
-    unified: [
-      { type: 'header', content: '@@ -1,4 +1,4 @@' },
-      { type: 'normal', content: 'function greet(name) {', lineOld: 1, lineNew: 1 },
-      { type: 'remove', content: '  console.log("Hello, " + name);', lineOld: 2 },
-      { type: 'add', content: '  console.log(`Hello, ${name}!`);', lineNew: 2 },
-      { type: 'remove', content: '  return true;', lineOld: 3 },
-      { type: 'add', content: '  return { success: true };', lineNew: 3 },
-      { type: 'normal', content: '}', lineOld: 4, lineNew: 4 },
-    ],
+    unified: hunks.flatMap((hunk) => [
+      { type: 'header', content: hunk.header },
+      ...hunk.changes.map((c) => ({
+        type: c.type === 'add' ? 'add' : c.type === 'delete' ? 'remove' : 'normal',
+        content: c.content,
+      })),
+    ]),
     split: {
-      left: [
-        { line: 1, content: 'function greet(name) {', type: 'normal' },
-        { line: 2, content: '  console.log("Hello, " + name);', type: 'remove' },
-        { line: 3, content: '  return true;', type: 'remove' },
-        { line: 4, content: '}', type: 'normal' },
-      ],
-      right: [
-        { line: 1, content: 'function greet(name) {', type: 'normal' },
-        { line: 2, content: '  console.log(`Hello, ${name}!`);', type: 'add' },
-        { line: 3, content: '  return { success: true };', type: 'add' },
-        { line: 4, content: '}', type: 'normal' },
-      ],
+      left: changes
+        .filter((c) => c.type !== 'add')
+        .map((c) => ({ line: c.oldLineNumber, content: c.content, type: c.type === 'delete' ? 'remove' : 'normal' })),
+      right: changes
+        .filter((c) => c.type !== 'delete')
+        .map((c) => ({ line: c.newLineNumber, content: c.content, type: c.type === 'add' ? 'add' : 'normal' })),
     },
-    inline: [
-      { content: 'function greet(name) {' },
-      { content: '  console.log(', parts: [
-        { text: '"Hello, " + name', type: 'remove' },
-        { text: '`Hello, ${name}!`', type: 'add' },
-      ]},
-      { content: '  return ', parts: [
-        { text: 'true', type: 'remove' },
-        { text: '{ success: true }', type: 'add' },
-      ]},
-      { content: '}' },
-    ],
+    inline: buildInline(changes),
   };
 
   return (
@@ -193,7 +257,7 @@ function DiffDemo() {
         <div className="diff-dot bg-red-500" />
         <div className="diff-dot bg-yellow-500" />
         <div className="diff-dot bg-green-500" />
-        <span className="ml-4 text-sm text-gray-500 dark:text-gray-400 font-mono">example.ts</span>
+        <span className="ml-4 text-sm text-gray-500 dark:text-gray-400 font-mono">greet.js</span>
         <div className="ml-auto flex gap-1">
           {(['unified', 'split', 'inline'] as const).map((mode) => (
             <button
@@ -253,29 +317,32 @@ function DiffDemo() {
         {viewMode === 'inline' && (
           <div className="space-y-0.5">
             {diffLines.inline.map((line, i) => (
-              <div key={i} className="diff-line">
-                <span className="diff-line-number">{i + 1}</span>
+              <div
+                key={i}
+                className={`diff-line rounded ${
+                  line.kind === 'add' ? 'diff-add' : line.kind === 'remove' ? 'diff-remove' : ''
+                }`}
+              >
+                <span className="diff-line-number">{line.line ?? ''}</span>
                 <span className="diff-line-content">
-                  {line.parts ? (
-                    <>
-                      {line.content}
-                      {line.parts.map((part, j) => (
-                        <span
-                          key={j}
-                          className={`px-1 rounded ${
-                            part.type === 'add'
-                              ? 'bg-green-200 dark:bg-green-800/50 text-green-800 dark:text-green-200'
-                              : 'bg-red-200 dark:bg-red-800/50 text-red-800 dark:text-red-200 line-through'
-                          }`}
-                        >
-                          {part.text}
-                        </span>
-                      ))}
-                      ;
-                    </>
-                  ) : (
-                    line.content
-                  )}
+                  {line.kind === 'merged'
+                    ? line.parts.map((part, j) =>
+                        part.type === 'equal' ? (
+                          <span key={j}>{part.text}</span>
+                        ) : (
+                          <span
+                            key={j}
+                            className={`px-1 rounded ${
+                              part.type === 'insert'
+                                ? 'bg-green-200 dark:bg-green-800/50 text-green-800 dark:text-green-200'
+                                : 'bg-red-200 dark:bg-red-800/50 text-red-800 dark:text-red-200 line-through'
+                            }`}
+                          >
+                            {part.text}
+                          </span>
+                        )
+                      )
+                    : line.content}
                 </span>
               </div>
             ))}
@@ -311,7 +378,7 @@ function Stats() {
   const stats = [
     { value: '0', label: 'Dependencies', suffix: '' },
     { value: '3', label: 'Algorithms', suffix: '' },
-    { value: '920', label: 'Tests', suffix: '+' },
+    { value: '970', label: 'Tests', suffix: '+' },
     { value: '100', label: 'TypeScript', suffix: '%' },
   ];
 
@@ -358,7 +425,7 @@ export default function HomePage() {
             <motion.div variants={fadeInUp} className="mb-6">
               <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-sm font-medium">
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                v1.0.0 Now Available
+                v{pkg.version} Now Available
               </span>
             </motion.div>
 
@@ -375,7 +442,7 @@ export default function HomePage() {
               className="text-xl md:text-2xl text-gray-600 dark:text-gray-400 mb-10 max-w-3xl mx-auto text-balance"
             >
               Zero dependencies. Compare anything, customize everything.
-              The most flexible diff library for JavaScript and TypeScript.
+              A diff toolkit for JavaScript and TypeScript.
             </motion.p>
 
             <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
@@ -452,7 +519,7 @@ export default function HomePage() {
               Everything you need for <span className="text-gradient">text comparison</span>
             </h2>
             <p className="section-subheading">
-              A complete toolkit with powerful algorithms, beautiful rendering, and full customization.
+              Three diff algorithms, HTML and React rendering, themes and plugins.
             </p>
           </motion.div>
 
@@ -477,7 +544,7 @@ export default function HomePage() {
               See it in <span className="text-gradient">action</span>
             </h2>
             <p className="section-subheading">
-              Try different view modes and see how DiffKit renders your changes beautifully.
+              This diff is computed live in your browser by @oxog/diffkit. Switch between view modes.
             </p>
           </motion.div>
 
@@ -534,18 +601,21 @@ const diff = createDiff(
 
 // Get statistics
 console.log(diff.stats);
-// { additions: 1, deletions: 1, similarity: 0.5 }
+// { additions: 1, deletions: 1, changes: 2, oldLineCount: 1, newLineCount: 1 }
 
 // Render as HTML
 const html = diff.toHTML({ mode: 'unified' });
+
+// Or a patch that GNU patch and git apply accept
+const patch = diff.toUnifiedString('a/hello.txt', 'b/hello.txt');
 
 // Or use React components
 import { DiffView } from '@oxog/diffkit/react';
 
 <DiffView
-  oldText="Hello World"
-  newText="Hello DiffKit"
-  viewMode="split"
+  old="Hello World"
+  new="Hello DiffKit"
+  mode="split"
 />`} />
             </motion.div>
           </div>
@@ -567,7 +637,7 @@ import { DiffView } from '@oxog/diffkit/react';
                 Ready to get started?
               </h2>
               <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto">
-                Install DiffKit now and start comparing text with the most flexible diff library available.
+                Install DiffKit and start comparing text, code and markup.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link

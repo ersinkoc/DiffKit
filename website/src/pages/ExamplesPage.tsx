@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { createDiff } from '@oxog/diffkit';
 import { Link, Routes, Route, useLocation } from 'react-router-dom';
 
 const examples = [
   { id: 'basic', title: 'Basic Usage', description: 'Simple text comparison' },
-  { id: 'code', title: 'Code Diff', description: 'Compare source code with syntax highlighting' },
+  { id: 'code', title: 'Code Diff', description: 'Compare source code and tokenize it' },
   { id: 'algorithms', title: 'Algorithm Comparison', description: 'Compare Myers, Patience, and Histogram algorithms' },
   { id: 'views', title: 'View Modes', description: 'Unified, Split, and Inline views' },
   { id: 'themes', title: 'Theme Showcase', description: 'All built-in themes' },
-  { id: 'plugins', title: 'Plugins', description: 'Using syntax highlighting and HTML plugins' },
+  { id: 'plugins', title: 'Plugins', description: 'Syntax, HTML and Markdown plugins' },
   { id: 'react', title: 'React Components', description: 'Using React components and hooks' },
   { id: 'custom-theme', title: 'Custom Themes', description: 'Creating custom themes' },
 ];
@@ -65,7 +66,89 @@ function CodeBlock({ code, language = 'typescript' }: { code: string; language?:
   );
 }
 
+// Inputs for the live outputs below; the output is computed in the browser by @oxog/diffkit.
+const BASIC_OLD = `Hello World
+This is a test
+Goodbye
+`;
+
+const BASIC_NEW = `Hello World
+This is an example
+Goodbye World
+`;
+
+const ALGO_OLD = `#include <stdio.h>
+
+// Frobs foo heartily
+int frobnitz(int foo)
+{
+    int i;
+    for(i = 0; i < 10; i++)
+    {
+        printf("Your answer is: ");
+        printf("%d\\n", foo);
+    }
+}
+
+int fact(int n)
+{
+    if(n > 1)
+    {
+        return fact(n-1) * n;
+    }
+    return 1;
+}
+
+int main(int argc, char **argv)
+{
+    frobnitz(fact(10));
+}
+`;
+
+const ALGO_NEW = `#include <stdio.h>
+
+int fib(int n)
+{
+    if(n > 2)
+    {
+        return fib(n-1) + fib(n-2);
+    }
+    return 1;
+}
+
+// Frobs foo heartily
+int frobnitz(int foo)
+{
+    int i;
+    for(i = 0; i < 10; i++)
+    {
+        printf("%d\\n", foo);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    frobnitz(fib(10));
+}
+`;
+
+function LiveOutput({ title, output }: { title: string; output: string }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</h3>
+      <pre className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto text-sm">
+        <code>{output}</code>
+      </pre>
+    </div>
+  );
+}
+
 function BasicExample() {
+  const patch = useMemo(
+    () => createDiff(BASIC_OLD, BASIC_NEW).toUnifiedString('a/greeting.txt', 'b/greeting.txt'),
+    []
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -77,39 +160,43 @@ function BasicExample() {
 
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Simple Text Diff</h2>
-        <CodeBlock code={`import { diff, renderUnified } from '@oxog/diffkit';
+        <CodeBlock code={`import { createDiff } from '@oxog/diffkit';
 
 const oldText = \`Hello World
 This is a test
-Goodbye\`;
+Goodbye
+\`;
 
 const newText = \`Hello World
 This is an example
-Goodbye World\`;
+Goodbye World
+\`;
 
 // Generate diff
-const result = diff(oldText, newText);
+const diff = createDiff(oldText, newText);
 
-// Render as HTML
-const html = renderUnified(result);
+// A unified diff you can feed to \`patch\` or \`git apply\`
+console.log(diff.toUnifiedString('a/greeting.txt', 'b/greeting.txt'));
 
-// Use the HTML in your application
-document.getElementById('diff-output').innerHTML = html;`} />
+// Or render as HTML ('unified' | 'split' | 'inline')
+const html = diff.toHTML({ mode: 'unified' });
+document.getElementById('diff-output')!.innerHTML = html;`} />
+        <LiveOutput title="Output (computed live by @oxog/diffkit)" output={patch} />
       </div>
 
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">With Options</h2>
-        <CodeBlock code={`import { diff, renderUnified } from '@oxog/diffkit';
+        <CodeBlock code={`import { createDiff } from '@oxog/diffkit';
 
-const result = diff(oldText, newText, {
+const diff = createDiff(oldText, newText, {
   algorithm: 'patience',  // Better for code
-  granularity: 'word',    // Word-level changes
+  granularity: 'word',    // Paired changed lines get word segments
   ignoreWhitespace: true, // Ignore whitespace differences
 });
 
-const html = renderUnified(result, {
+const html = diff.toHTML({
+  mode: 'unified',
   lineNumbers: true,
-  highlightChanges: true,
 });`} />
       </div>
 
@@ -130,52 +217,48 @@ function CodeExample() {
       <div>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Code Diff</h1>
         <p className="text-gray-600 dark:text-gray-400">
-          Compare source code with syntax highlighting for better readability.
+          Compare source code and render it side by side.
         </p>
       </div>
 
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">JavaScript/TypeScript</h2>
-        <CodeBlock code={`import { diff, renderSplit, SyntaxHighlightPlugin } from '@oxog/diffkit';
+        <CodeBlock code={`import { DiffEngine, HTMLRenderer } from '@oxog/diffkit';
 
 const oldCode = \`function greet(name) {
   console.log("Hello, " + name);
-}\`;
+}
+\`;
 
 const newCode = \`function greet(name: string): void {
   console.log(\\\`Hello, \\\${name}!\\\`);
-}\`;
+}
+\`;
 
-const result = diff(oldCode, newCode, {
-  algorithm: 'patience',
-  plugins: [new SyntaxHighlightPlugin({ language: 'typescript' })],
-});
+const engine = new DiffEngine({ algorithm: 'patience' });
+const result = engine.diff(oldCode, newCode);
 
-const html = renderSplit(result, {
-  lineNumbers: true,
-});`} />
+const html = new HTMLRenderer({ mode: 'split', lineNumbers: true }).render(result);`} />
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Python</h2>
-        <CodeBlock code={`import { diff, renderUnified, SyntaxHighlightPlugin } from '@oxog/diffkit';
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Tokenizing Code</h2>
+        <p className="text-gray-600 dark:text-gray-400">
+          The syntax plugin tokenizes code. The built-in renderers do not apply these tokens yet, so use
+          them to build your own highlighting.
+        </p>
+        <CodeBlock code={`import { syntaxPlugin } from '@oxog/diffkit';
 
-const oldPython = \`def calculate(x, y):
-    return x + y\`;
+const python = syntaxPlugin({ language: 'python' });
 
-const newPython = \`def calculate(x: int, y: int) -> int:
-    """Add two numbers together."""
-    return x + y\`;
-
-const result = diff(oldPython, newPython, {
-  plugins: [new SyntaxHighlightPlugin({ language: 'python' })],
-});`} />
+const tokens = python.tokenize!('def calculate(x: int, y: int) -> int:');
+// [{ value: 'def', line: 1, column: 1, type: 'keyword' }, ...]`} />
       </div>
 
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Supported Languages</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {['JavaScript', 'TypeScript', 'Python', 'CSS', 'HTML', 'JSON', 'Markdown', 'Plain Text'].map((lang) => (
+          {['JavaScript', 'TypeScript', 'Python', 'Go', 'Rust', 'Java', 'C++', 'SQL', 'CSS', 'HTML', 'JSON', 'Markdown'].map((lang) => (
             <div key={lang} className="bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded text-sm text-center">
               {lang}
             </div>
@@ -186,7 +269,15 @@ const result = diff(oldPython, newPython, {
   );
 }
 
+const ALGORITHMS = ['myers', 'patience', 'histogram'] as const;
+
 function AlgorithmsExample() {
+  const [algorithm, setAlgorithm] = useState<(typeof ALGORITHMS)[number]>('myers');
+  const output = useMemo(
+    () => createDiff(ALGO_OLD, ALGO_NEW, { algorithm }).toUnifiedString('a/frob.c', 'b/frob.c'),
+    [algorithm]
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -200,9 +291,9 @@ function AlgorithmsExample() {
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Myers</h3>
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            The classic O(ND) algorithm. Best for general text and small files.
+            The classic O(ND) algorithm. Always finds a minimal diff. The default.
           </p>
-          <CodeBlock code={`diff(old, new, {
+          <CodeBlock code={`createDiff(oldText, newText, {
   algorithm: 'myers'
 })`} />
         </div>
@@ -210,9 +301,9 @@ function AlgorithmsExample() {
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Patience</h3>
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Better for source code. Produces more readable diffs.
+            Anchors on unique lines. Often more readable for source code.
           </p>
-          <CodeBlock code={`diff(old, new, {
+          <CodeBlock code={`createDiff(oldText, newText, {
   algorithm: 'patience'
 })`} />
         </div>
@@ -220,44 +311,61 @@ function AlgorithmsExample() {
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Histogram</h3>
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Optimized for large files. Uses frequency analysis.
+            Like Patience, but splits on the least frequent common lines.
           </p>
-          <CodeBlock code={`diff(old, new, {
+          <CodeBlock code={`createDiff(oldText, newText, {
   algorithm: 'histogram'
 })`} />
         </div>
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Performance Comparison</h2>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Same Input, Different Diffs</h2>
+        <p className="text-gray-600 dark:text-gray-400">
+          A function is moved above another and one is removed. All three diffs change 21 lines, but Myers
+          matches braces and blank lines and interleaves the two functions, while Patience and Histogram keep
+          whole functions together. Computed live:
+        </p>
+        <div className="flex gap-1">
+          {ALGORITHMS.map((name) => (
+            <button
+              key={name}
+              onClick={() => setAlgorithm(name)}
+              className={`tab-button ${algorithm === name ? 'active' : ''}`}
+            >
+              {name.charAt(0).toUpperCase() + name.slice(1)}
+            </button>
+          ))}
+        </div>
+        <LiveOutput title={`createDiff(old, new, { algorithm: '${algorithm}' }).toUnifiedString()`} output={output} />
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">When to Use Each</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-700">
                 <th className="text-left py-2 px-4">Algorithm</th>
                 <th className="text-left py-2 px-4">Best For</th>
-                <th className="text-left py-2 px-4">Complexity</th>
-                <th className="text-left py-2 px-4">Memory</th>
+                <th className="text-left py-2 px-4">Notes</th>
               </tr>
             </thead>
             <tbody className="text-gray-600 dark:text-gray-400">
               <tr className="border-b border-gray-200 dark:border-gray-700">
                 <td className="py-2 px-4 font-medium text-gray-900 dark:text-white">Myers</td>
                 <td className="py-2 px-4">General text</td>
-                <td className="py-2 px-4">O(ND)</td>
-                <td className="py-2 px-4">Medium</td>
+                <td className="py-2 px-4">O(ND) time, O(N + M) memory</td>
               </tr>
               <tr className="border-b border-gray-200 dark:border-gray-700">
                 <td className="py-2 px-4 font-medium text-gray-900 dark:text-white">Patience</td>
                 <td className="py-2 px-4">Source code</td>
-                <td className="py-2 px-4">O(N log N)</td>
-                <td className="py-2 px-4">Low</td>
+                <td className="py-2 px-4">Falls back to Myers between anchors</td>
               </tr>
               <tr>
                 <td className="py-2 px-4 font-medium text-gray-900 dark:text-white">Histogram</td>
-                <td className="py-2 px-4">Large files</td>
-                <td className="py-2 px-4">O(N)</td>
-                <td className="py-2 px-4">Higher</td>
+                <td className="py-2 px-4">Code with repeated lines</td>
+                <td className="py-2 px-4">Falls back to Myers where no split point is found</td>
               </tr>
             </tbody>
           </table>
@@ -283,12 +391,11 @@ function ViewsExample() {
           <p className="text-gray-600 dark:text-gray-400">
             Single column with +/- prefixes. Best for reviewing sequential changes.
           </p>
-          <CodeBlock code={`import { diff, renderUnified } from '@oxog/diffkit';
+          <CodeBlock code={`import { createDiff, renderUnified } from '@oxog/diffkit';
 
-const result = diff(oldText, newText);
+const result = createDiff(oldText, newText);
 const html = renderUnified(result, {
   lineNumbers: true,
-  highlightChanges: true,
 });`} />
         </div>
 
@@ -297,13 +404,12 @@ const html = renderUnified(result, {
           <p className="text-gray-600 dark:text-gray-400">
             Two columns side-by-side. Best for comparing files visually.
           </p>
-          <CodeBlock code={`import { diff, renderSplit } from '@oxog/diffkit';
+          <CodeBlock code={`import { createDiff, renderSplit } from '@oxog/diffkit';
 
-const result = diff(oldText, newText);
+const result = createDiff(oldText, newText);
 const html = renderSplit(result, {
   lineNumbers: true,
-  highlightChanges: true,
-  syncScroll: true,  // Keep columns in sync
+  wrapLines: true,
 });`} />
         </div>
 
@@ -312,12 +418,18 @@ const html = renderSplit(result, {
           <p className="text-gray-600 dark:text-gray-400">
             Changes highlighted inline within the text. Best for small changes.
           </p>
-          <CodeBlock code={`import { diff, renderInline } from '@oxog/diffkit';
+          <CodeBlock code={`import { createDiff, renderInline } from '@oxog/diffkit';
 
-const result = diff(oldText, newText, {
-  granularity: 'character',  // Best with character granularity
-});
+const result = createDiff(oldText, newText);
 const html = renderInline(result);`} />
+        </div>
+
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Word-Level Highlighting</h2>
+          <CodeBlock code={`import { createDiff, HTMLRenderer } from '@oxog/diffkit';
+
+const renderer = new HTMLRenderer({ mode: 'split' });
+const html = renderer.renderWithWordDiff(createDiff(oldText, newText));`} />
         </div>
       </div>
     </div>
@@ -351,21 +463,21 @@ const theme = getTheme('${theme}');`} />
 
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Using Themes</h2>
-        <CodeBlock code={`import { diff, renderUnified, getTheme, generateCSSVariables } from '@oxog/diffkit';
+        <CodeBlock code={`import { createDiff, renderUnified, getTheme, generateStylesheet } from '@oxog/diffkit';
 
 // Get a built-in theme
-const theme = getTheme('github-dark');
+const theme = getTheme('github-dark')!;
 
-// Generate CSS variables
-const cssVars = generateCSSVariables(theme);
-
-// Inject into your page
+// Generate a stylesheet with the theme's CSS variables
 const style = document.createElement('style');
-style.textContent = \`:root { \${cssVars} }\`;
+style.textContent = generateStylesheet(theme);
 document.head.appendChild(style);
 
-// Render with theme
-const html = renderUnified(result, { theme });`} />
+// Render with the theme
+const html = renderUnified(createDiff(oldText, newText), {}, theme);
+
+// Or by name
+const html2 = createDiff(oldText, newText).toHTML({ theme: 'monokai' });`} />
       </div>
     </div>
   );
@@ -377,72 +489,72 @@ function PluginsExample() {
       <div>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Using Plugins</h1>
         <p className="text-gray-600 dark:text-gray-400">
-          Extend DiffKit's functionality with built-in and custom plugins.
+          Plugins are registered on a <code>DiffEngine</code> with <code>engine.use()</code>.
         </p>
       </div>
 
       <div className="space-y-8">
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Syntax Highlighting</h2>
-          <CodeBlock code={`import { diff, SyntaxHighlightPlugin } from '@oxog/diffkit';
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Syntax Tokenizer</h2>
+          <CodeBlock code={`import { DiffEngine, syntaxPlugin } from '@oxog/diffkit';
 
-const result = diff(oldCode, newCode, {
-  plugins: [
-    new SyntaxHighlightPlugin({
-      language: 'typescript',
-      theme: 'github-dark',
-    }),
-  ],
-});`} />
+const engine = new DiffEngine();
+const syntax = syntaxPlugin({ language: 'typescript' });
+engine.use(syntax);
+
+// Tokens for your own highlighting (the built-in renderers don't apply them yet)
+const tokens = syntax.tokenize!('const answer = 42;');`} />
         </div>
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">HTML DOM Plugin</h2>
           <p className="text-gray-600 dark:text-gray-400">
-            Structure-aware HTML diffing that understands DOM hierarchy.
+            Parses and re-serializes HTML with one block-level element per line before diffing.
           </p>
-          <CodeBlock code={`import { diff, HTMLDOMPlugin } from '@oxog/diffkit';
+          <CodeBlock code={`import { DiffEngine, htmlDomPlugin } from '@oxog/diffkit';
 
-const result = diff(oldHtml, newHtml, {
-  plugins: [
-    new HTMLDOMPlugin({
-      ignoreAttributes: ['id', 'class'],
-      ignoreWhitespace: true,
-    }),
-  ],
-});`} />
+const engine = new DiffEngine().use(
+  htmlDomPlugin({
+    ignoreAttributes: ['id', 'class'],
+    ignoreComments: true,
+  })
+);
+
+const result = engine.diff(
+  '<div class="a"><p>One</p><p>Two</p></div>',
+  '<div class="b"><p>One</p><p>2</p></div>'
+);
+// One changed line: <p>Two</p> -> <p>2</p> (the class change is ignored)`} />
         </div>
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Markdown Plugin</h2>
           <p className="text-gray-600 dark:text-gray-400">
-            Structure-aware Markdown diffing.
+            Compare Markdown by its text, ignoring inline formatting.
           </p>
-          <CodeBlock code={`import { diff, MarkdownPlugin } from '@oxog/diffkit';
+          <CodeBlock code={`import { DiffEngine, markdownPlugin } from '@oxog/diffkit';
 
-const result = diff(oldMarkdown, newMarkdown, {
-  plugins: [
-    new MarkdownPlugin({
-      preserveFormatting: true,
-    }),
-  ],
-});`} />
+const engine = new DiffEngine().use(
+  markdownPlugin({ preserveStructure: false, ignoreFormatting: true })
+);
+
+const result = engine.diff('Some **bold** text\\n', 'Some bold text\\n');
+// result.stats.changes === 0`} />
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Multiple Plugins</h2>
-          <CodeBlock code={`import {
-  diff,
-  SyntaxHighlightPlugin,
-  HTMLTextPlugin,
-} from '@oxog/diffkit';
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">HTML Text Plugin</h2>
+          <CodeBlock code={`import { DiffEngine, htmlTextPlugin } from '@oxog/diffkit';
 
-const result = diff(oldHtml, newHtml, {
-  plugins: [
-    new HTMLTextPlugin(),
-    new SyntaxHighlightPlugin({ language: 'html' }),
-  ],
-});`} />
+const engine = new DiffEngine().use(
+  htmlTextPlugin({ stripTags: true, decodeEntities: true })
+);
+
+const result = engine.diff(
+  '<p>Tom &amp; Jerry</p>\\n',
+  '<p><b>Tom</b> &amp; Jerry</p>\\n'
+);
+// result.stats.changes === 0 (only markup changed)`} />
         </div>
       </div>
     </div>
@@ -467,9 +579,9 @@ function ReactExample() {
 function MyDiff() {
   return (
     <DiffView
-      oldText="Hello World"
-      newText="Hello Universe"
-      viewMode="unified"
+      old="Hello World"
+      new="Hello Universe"
+      mode="unified"
     />
   );
 }`} />
@@ -479,17 +591,15 @@ function MyDiff() {
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">With Theme Provider</h2>
           <CodeBlock code={`import { ThemeProvider, DiffView } from '@oxog/diffkit/react';
 
-function App() {
+function App({ oldCode, newCode }: { oldCode: string; newCode: string }) {
   return (
     <ThemeProvider theme="github-dark">
       <DiffView
-        oldText={oldCode}
-        newText={newCode}
-        viewMode="split"
-        options={{
-          algorithm: 'patience',
-          lineNumbers: true,
-        }}
+        old={oldCode}
+        new={newCode}
+        mode="split"
+        algorithm="patience"
+        lineNumbers
       />
     </ThemeProvider>
   );
@@ -500,24 +610,23 @@ function App() {
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Using Hooks</h2>
           <CodeBlock code={`import { useDiff, useTheme } from '@oxog/diffkit/react';
 
-function CustomDiff({ oldText, newText }) {
-  const { result, html, stats } = useDiff(oldText, newText, {
-    algorithm: 'patience',
-    viewMode: 'unified',
-  });
+// Render inside a <ThemeProvider>
+function CustomDiff({ oldText, newText }: { oldText: string; newText: string }) {
+  const { result } = useDiff(oldText, newText, { algorithm: 'patience' });
+  const { setTheme, cssVars } = useTheme();
 
-  const { theme, setTheme } = useTheme();
+  if (!result) return null;
 
   return (
-    <div>
+    <div style={cssVars}>
       <div className="stats">
-        Added: {stats.additions}, Removed: {stats.deletions}
+        Added: {result.stats.additions}, Removed: {result.stats.deletions}
       </div>
       <select onChange={(e) => setTheme(e.target.value)}>
         <option value="github-dark">GitHub Dark</option>
         <option value="github-light">GitHub Light</option>
       </select>
-      <div dangerouslySetInnerHTML={{ __html: html }} />
+      <div dangerouslySetInnerHTML={{ __html: result.toHTML({ mode: 'unified' }) }} />
     </div>
   );
 }`} />
@@ -531,10 +640,16 @@ function CustomDiff({ oldText, newText }) {
   InlineView
 } from '@oxog/diffkit/react';
 
-// Use specific view components for more control
-<UnifiedView oldText={old} newText={new} lineNumbers />
-<SplitView oldText={old} newText={new} syncScroll />
-<InlineView oldText={old} newText={new} />`} />
+// Use a specific view component instead of <DiffView mode="...">
+function Views({ oldText, newText }: { oldText: string; newText: string }) {
+  return (
+    <>
+      <UnifiedView old={oldText} new={newText} lineNumbers />
+      <SplitView old={oldText} new={newText} wrapLines />
+      <InlineView old={oldText} new={newText} />
+    </>
+  );
+}`} />
         </div>
       </div>
     </div>
@@ -558,78 +673,67 @@ function CustomThemeExample() {
 
 const myTheme = createTheme({
   name: 'my-custom-theme',
+  type: 'dark',
   colors: {
     background: '#1a1a2e',
-    foreground: '#eaeaea',
-    added: '#00ff88',
+    unchangedText: '#eaeaea',
+    addedText: '#00ff88',
     addedBackground: 'rgba(0, 255, 136, 0.1)',
-    removed: '#ff4444',
-    removedBackground: 'rgba(255, 68, 68, 0.1)',
-    modified: '#ffaa00',
+    deletedText: '#ff4444',
+    deletedBackground: 'rgba(255, 68, 68, 0.1)',
+    modifiedText: '#ffaa00',
     modifiedBackground: 'rgba(255, 170, 0, 0.1)',
-    lineNumbers: '#666',
-    lineNumbersBackground: '#0d0d1a',
-    border: '#333',
-    syntax: {
-      keyword: '#ff79c6',
-      string: '#f1fa8c',
-      comment: '#6272a4',
-      function: '#50fa7b',
-      variable: '#bd93f9',
-      number: '#bd93f9',
-      operator: '#ff79c6',
-      punctuation: '#f8f8f2',
-    },
+    lineNumber: '#666666',
+    gutterBackground: '#0d0d1a',
+    border: '#333333',
   },
-});`} />
+});
+// Colors you leave out come from github-dark (or the theme named in \`extends\`)`} />
         </div>
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Extend Existing Theme</h2>
-          <CodeBlock code={`import { createTheme, getTheme } from '@oxog/diffkit';
-
-const baseTheme = getTheme('github-dark');
+          <CodeBlock code={`import { createTheme } from '@oxog/diffkit';
 
 const myTheme = createTheme({
   name: 'my-github-variant',
-  extends: baseTheme,
+  extends: 'github-light',
   colors: {
     // Only override what you need
-    added: '#00ff00',
-    removed: '#ff0000',
+    addedText: '#008800',
+    deletedText: '#cc0000',
   },
 });`} />
         </div>
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Using CSS Variables</h2>
-          <CodeBlock code={`import { generateCSSVariables, createTheme } from '@oxog/diffkit';
+          <CodeBlock code={`import { generateCSSVars, createTheme } from '@oxog/diffkit';
 
-const theme = createTheme({ /* ... */ });
-const cssVars = generateCSSVariables(theme);
+const theme = createTheme({ name: 'my-theme', colors: { background: '#1a1a2e' } });
+const cssVars = generateCSSVars(theme);
 
 // Output:
-// --diffkit-bg: #1a1a2e;
-// --diffkit-fg: #eaeaea;
-// --diffkit-added: #00ff88;
-// ...
+// { '--diffkit-bg': '#1a1a2e', '--diffkit-gutter-bg': '#161b22', ... }
 
 // Use in your CSS:
 // .diff-container {
 //   background: var(--diffkit-bg);
-//   color: var(--diffkit-fg);
 // }`} />
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Register Theme</h2>
-          <CodeBlock code={`import { registerTheme, getTheme } from '@oxog/diffkit';
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Use the Theme</h2>
+          <CodeBlock code={`import { createDiff, HTMLRenderer } from '@oxog/diffkit';
+import { DiffView } from '@oxog/diffkit/react';
 
-// Register your custom theme
-registerTheme(myTheme);
+// HTML renderer
+const renderer = new HTMLRenderer({ mode: 'unified' });
+renderer.setTheme(myTheme);
+const html = renderer.render(createDiff(oldText, newText));
 
-// Now you can use it by name
-const theme = getTheme('my-custom-theme');`} />
+// React
+<DiffView old={oldText} new={newText} theme={myTheme} />`} />
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
+    "@oxog/diffkit": "^1.1.0",
     "framer-motion": "^12.23.26",
     "prism-react-renderer": "^2.4.1",
     "react": "^18.2.0",
