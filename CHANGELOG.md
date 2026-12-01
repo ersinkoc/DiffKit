@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Built with tsup instead of two tsc passes. Each entry point is now bundled
+  (shared code in chunks, so every entry still uses one instance of the core,
+  plugin registry and themes): `dist/<entry>.js` (ESM) with `.d.ts` and
+  `dist/<entry>.cjs` (CommonJS) with `.d.cts`, where `<entry>` is `index`,
+  `react/index`, `plugins/{syntax,html-dom,html-text,markdown}/index` and
+  `themes/index`. `import` and `require` of `@oxog/diffkit` and every subpath work
+  as before and expose the same exports. `main` is now `./dist/index.cjs`, `module`
+  `./dist/index.js` and `types` `./dist/index.d.cts`. The per-module files under
+  `dist/esm/` and `dist/cjs/` are no longer shipped; they were never reachable through
+  the `exports` map, so only tools that ignore `exports` and deep-import them are affected.
+- `typesVersions` maps the subpaths (`react`, `plugins/*`, `themes`) to their
+  declarations for TypeScript's `node10` (`moduleResolution: "node"`) resolution.
+- `@types/react` is declared as an optional peer dependency (the `./react` declarations
+  import `react`).
+- `engines.node` is written `>=18` (was `>=18.0.0`; same range).
+
+### Internal
+
+- Tooling: adopted oxog-standard. Lint is ESLint 10 with typescript-eslint
+  recommended-type-checked; managed CI (Node 18 to 26) and Trusted Publishing release
+  workflow; packed-archive checks with publint and Are The Types Wrong.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed

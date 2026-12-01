@@ -53,16 +53,19 @@ export interface DiffViewProps {
 /**
  * Props for unified view component
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- named public props type that consumers can extend
 export interface UnifiedViewProps extends Omit<DiffViewProps, 'mode'> {}
 
 /**
  * Props for split view component
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- named public props type that consumers can extend
 export interface SplitViewProps extends Omit<DiffViewProps, 'mode'> {}
 
 /**
  * Props for inline view component
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- named public props type that consumers can extend
 export interface InlineViewProps extends Omit<DiffViewProps, 'mode'> {}
 
 /**
@@ -154,6 +157,7 @@ export interface UseDiffResult {
 /**
  * Theme hook result
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- named public result type that consumers can extend
 export interface UseThemeResult extends ThemeContextValue {}
 
 /**

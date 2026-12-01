@@ -3,7 +3,8 @@
  * Provides accessible keyboard interactions for navigating diffs
  */
 
-import React, { useCallback, useRef, useState, type RefObject } from 'react';
+import type React from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { Hunk, Change } from '../../../core/types.js';
 
 /**
@@ -133,6 +134,7 @@ export function useKeyboardNavigation(
   } = options;
   void _target; // Reserved for future use
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 1.x behaviour: key bindings are merged on every render
   const keyBindings = { ...defaultKeyBindings, ...customKeyBindings };
   const containerRef = useRef<HTMLDivElement>(null);
   const [focusedIndex, setFocusedIndexState] = useState(-1);

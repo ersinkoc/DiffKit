@@ -26,81 +26,103 @@
     "zero-dependency"
   ],
   "type": "module",
-  "main": "./dist/cjs/index.js",
-  "module": "./dist/esm/index.js",
-  "types": "./dist/cjs/index.d.ts",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/esm/index.d.ts",
-        "default": "./dist/esm/index.js"
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
       },
       "require": {
-        "types": "./dist/cjs/index.d.ts",
-        "default": "./dist/cjs/index.js"
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
       }
     },
     "./react": {
       "import": {
-        "types": "./dist/esm/renderers/react/index.d.ts",
-        "default": "./dist/esm/renderers/react/index.js"
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
       },
       "require": {
-        "types": "./dist/cjs/renderers/react/index.d.ts",
-        "default": "./dist/cjs/renderers/react/index.js"
+        "types": "./dist/react/index.d.cts",
+        "default": "./dist/react/index.cjs"
       }
     },
     "./plugins/syntax": {
       "import": {
-        "types": "./dist/esm/plugins/syntax/index.d.ts",
-        "default": "./dist/esm/plugins/syntax/index.js"
+        "types": "./dist/plugins/syntax/index.d.ts",
+        "default": "./dist/plugins/syntax/index.js"
       },
       "require": {
-        "types": "./dist/cjs/plugins/syntax/index.d.ts",
-        "default": "./dist/cjs/plugins/syntax/index.js"
+        "types": "./dist/plugins/syntax/index.d.cts",
+        "default": "./dist/plugins/syntax/index.cjs"
       }
     },
     "./plugins/html-dom": {
       "import": {
-        "types": "./dist/esm/plugins/html-dom/index.d.ts",
-        "default": "./dist/esm/plugins/html-dom/index.js"
+        "types": "./dist/plugins/html-dom/index.d.ts",
+        "default": "./dist/plugins/html-dom/index.js"
       },
       "require": {
-        "types": "./dist/cjs/plugins/html-dom/index.d.ts",
-        "default": "./dist/cjs/plugins/html-dom/index.js"
+        "types": "./dist/plugins/html-dom/index.d.cts",
+        "default": "./dist/plugins/html-dom/index.cjs"
       }
     },
     "./plugins/html-text": {
       "import": {
-        "types": "./dist/esm/plugins/html-text/index.d.ts",
-        "default": "./dist/esm/plugins/html-text/index.js"
+        "types": "./dist/plugins/html-text/index.d.ts",
+        "default": "./dist/plugins/html-text/index.js"
       },
       "require": {
-        "types": "./dist/cjs/plugins/html-text/index.d.ts",
-        "default": "./dist/cjs/plugins/html-text/index.js"
+        "types": "./dist/plugins/html-text/index.d.cts",
+        "default": "./dist/plugins/html-text/index.cjs"
       }
     },
     "./plugins/markdown": {
       "import": {
-        "types": "./dist/esm/plugins/markdown/index.d.ts",
-        "default": "./dist/esm/plugins/markdown/index.js"
+        "types": "./dist/plugins/markdown/index.d.ts",
+        "default": "./dist/plugins/markdown/index.js"
       },
       "require": {
-        "types": "./dist/cjs/plugins/markdown/index.d.ts",
-        "default": "./dist/cjs/plugins/markdown/index.js"
+        "types": "./dist/plugins/markdown/index.d.cts",
+        "default": "./dist/plugins/markdown/index.cjs"
       }
     },
     "./themes": {
       "import": {
-        "types": "./dist/esm/themes/index.d.ts",
-        "default": "./dist/esm/themes/index.js"
+        "types": "./dist/themes/index.d.ts",
+        "default": "./dist/themes/index.js"
       },
       "require": {
-        "types": "./dist/cjs/themes/index.d.ts",
-        "default": "./dist/cjs/themes/index.js"
+        "types": "./dist/themes/index.d.cts",
+        "default": "./dist/themes/index.cjs"
       }
     },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "react": [
+        "./dist/react/index.d.ts"
+      ],
+      "plugins/syntax": [
+        "./dist/plugins/syntax/index.d.ts"
+      ],
+      "plugins/html-dom": [
+        "./dist/plugins/html-dom/index.d.ts"
+      ],
+      "plugins/html-text": [
+        "./dist/plugins/html-text/index.d.ts"
+      ],
+      "plugins/markdown": [
+        "./dist/plugins/markdown/index.d.ts"
+      ],
+      "themes": [
+        "./dist/themes/index.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",
@@ -114,9 +136,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:package": "node scripts/check-package.mjs",
-    "build": "node scripts/build.mjs",
+    "build": "tsup",
     "lint": "eslint src tests --max-warnings=0",
-    "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "format": "prettier --write .",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "prepublishOnly": "npm run check && npm run build && npm run test:package",
@@ -124,27 +146,36 @@
     "website:build": "cd website && npm run build"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^20.10.0",
     "@types/react": "^18.2.45",
     "@types/react-dom": "^18.2.18",
-    "@typescript-eslint/eslint-plugin": "^6.15.0",
-    "@typescript-eslint/parser": "^6.15.0",
     "@vitest/coverage-v8": "^4.1.12",
-    "eslint": "^8.56.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "prettier": "^3.1.1",
+    "publint": "^0.3.25",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "typescript": "^5.3.3",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
+    "@types/react": ">=17.0.0",
     "react": ">=17.0.0",
     "react-dom": ">=17.0.0"
   },
   "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

@@ -84,11 +84,12 @@ export function useDiffAsync(
       }
     };
 
-    computeDiff();
+    void computeDiff();
 
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the diff options are compared field by field, not by object identity
   }, [
     oldContent,
     newContent,

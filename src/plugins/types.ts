@@ -10,6 +10,7 @@ export type { DiffPlugin, Token, ParsedContent };
  * Syntax plugin options
  */
 export interface SyntaxPluginOptions {
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- documents the 'auto' value
   language?: string | 'auto';
   theme?: string;
 }

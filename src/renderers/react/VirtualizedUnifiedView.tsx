@@ -73,7 +73,7 @@ export function VirtualizedUnifiedView({
     return {
       ...cssVars,
       ...style,
-    } as CSSProperties;
+    };
   }, [cssVars, style]);
 
   const wrapClass = wrapLines ? 'diffkit-wrap' : '';

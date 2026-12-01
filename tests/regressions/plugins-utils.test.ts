@@ -33,7 +33,7 @@ describe('markdown parser', () => {
 describe('deepMerge / deepClone', () => {
   it('keeps "__proto__" as data instead of replacing the prototype', () => {
     const source = JSON.parse('{"a":1,"__proto__":{"isAdmin":true}}') as Record<string, unknown>;
-    const merged = deepMerge({ b: 2 } as Record<string, unknown>, source);
+    const merged = deepMerge({ b: 2 }, source);
     expect((merged as { isAdmin?: boolean }).isAdmin).toBeUndefined();
     expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
     expect(Object.prototype.hasOwnProperty.call(merged, '__proto__')).toBe(true);

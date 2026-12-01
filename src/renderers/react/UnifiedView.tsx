@@ -2,7 +2,6 @@
  * Unified View component
  */
 
-import type { CSSProperties } from 'react';
 import { useMemo } from 'react';
 import type { UnifiedViewProps } from './types.js';
 import { DiffHunk } from './DiffHunk.js';
@@ -40,7 +39,7 @@ export function UnifiedView({
     return {
       ...cssVars,
       ...style,
-    } as CSSProperties;
+    };
   }, [cssVars, style]);
 
   const wrapClass = wrapLines ? 'diffkit-wrap' : '';

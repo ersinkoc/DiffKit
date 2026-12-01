@@ -2,7 +2,6 @@
  * Inline View component
  */
 
-import type { CSSProperties } from 'react';
 import { useMemo } from 'react';
 import type { InlineViewProps } from './types.js';
 import type { Change } from '../../core/types.js';
@@ -41,7 +40,7 @@ export function InlineView({
     return {
       ...cssVars,
       ...style,
-    } as CSSProperties;
+    };
   }, [cssVars, style]);
 
   const wrapClass = wrapLines ? 'diffkit-wrap' : '';

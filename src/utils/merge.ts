@@ -10,7 +10,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return false;
   }
 
-  const proto = Object.getPrototypeOf(value);
+  const proto = Object.getPrototypeOf(value) as unknown;
   return proto === null || proto === Object.prototype;
 }
 
@@ -127,7 +127,7 @@ function cloneValue(obj: unknown, seen: WeakMap<object, unknown>): unknown {
     return set;
   }
 
-  const result: Record<string, unknown> = Object.create(Object.getPrototypeOf(obj) as object | null);
+  const result = Object.create(Object.getPrototypeOf(obj) as object | null) as Record<string, unknown>;
   seen.set(obj, result);
   for (const key of Object.keys(obj)) {
     setOwn(result, key, cloneValue((obj as Record<string, unknown>)[key], seen));

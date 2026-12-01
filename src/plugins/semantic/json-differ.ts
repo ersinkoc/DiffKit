@@ -507,8 +507,8 @@ export function diffJsonStrings(
   newJsonStr: string,
   options: JsonDiffOptions = {}
 ): JsonDiffResult {
-  const oldJson = JSON.parse(oldJsonStr);
-  const newJson = JSON.parse(newJsonStr);
+  const oldJson = JSON.parse(oldJsonStr) as unknown;
+  const newJson = JSON.parse(newJsonStr) as unknown;
   return diffJson(oldJson, newJson, options);
 }
 
@@ -541,7 +541,7 @@ export function formatJsonChanges(result: JsonDiffResult): string {
         );
         break;
       case 'move':
-        lines.push(`↔ ${change.path}: moved from index ${change.oldValue} to ${change.newValue}`);
+        lines.push(`↔ ${change.path}: moved from index ${String(change.oldValue)} to ${String(change.newValue)}`);
         break;
     }
   }

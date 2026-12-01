@@ -344,25 +344,29 @@ describe('Copy status management', () => {
   });
 
   it('should transition to copying during operation', () => {
-    let status: CopyStatus = 'idle';
+    let status = 'idle' as CopyStatus;
+    expect(status).toBe('idle');
     status = 'copying';
     expect(status).toBe('copying');
   });
 
   it('should transition to success after successful copy', () => {
-    let status: CopyStatus = 'copying';
+    let status = 'copying' as CopyStatus;
+    expect(status).toBe('copying');
     status = 'success';
     expect(status).toBe('success');
   });
 
   it('should transition to error on failure', () => {
-    let status: CopyStatus = 'copying';
+    let status = 'copying' as CopyStatus;
+    expect(status).toBe('copying');
     status = 'error';
     expect(status).toBe('error');
   });
 
   it('should reset to idle after timeout', () => {
-    let status: CopyStatus = 'success';
+    let status = 'success' as CopyStatus;
+    expect(status).toBe('success');
     // Simulate timeout
     status = 'idle';
     expect(status).toBe('idle');

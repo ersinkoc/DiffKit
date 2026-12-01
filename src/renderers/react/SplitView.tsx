@@ -2,7 +2,6 @@
  * Split View component
  */
 
-import type { CSSProperties } from 'react';
 import { useMemo } from 'react';
 import type { SplitViewProps } from './types.js';
 import type { Change } from '../../core/types.js';
@@ -46,7 +45,7 @@ export function SplitView({
     return {
       ...cssVars,
       ...style,
-    } as CSSProperties;
+    };
   }, [cssVars, style]);
 
   const wrapClass = wrapLines ? 'diffkit-wrap' : '';

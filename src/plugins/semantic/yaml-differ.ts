@@ -348,7 +348,7 @@ export function formatYamlChanges(result: JsonDiffResult): string {
         );
         break;
       case 'move':
-        lines.push(`↔ ${change.path}: moved from index ${change.oldValue} to ${change.newValue}`);
+        lines.push(`↔ ${change.path}: moved from index ${String(change.oldValue)} to ${String(change.newValue)}`);
         break;
     }
   }

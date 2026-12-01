@@ -138,6 +138,7 @@ function formatHunk(hunk: Hunk, options: Required<CopyHunkOptions>): string {
 export function useCopyToClipboard(
   options: CopyToClipboardOptions = {}
 ): CopyToClipboardResult {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 1.x behaviour: options are merged on every render
   const opts = { ...defaultOptions, ...options };
   const [status, setStatus] = useState<CopyStatus>('idle');
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

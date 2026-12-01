@@ -3,7 +3,8 @@
  * Implements windowing/virtual scrolling to only render visible items
  */
 
-import React, {
+import type React from 'react';
+import {
   useRef,
   useState,
   useCallback,

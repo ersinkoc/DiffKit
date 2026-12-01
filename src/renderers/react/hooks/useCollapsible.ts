@@ -78,6 +78,7 @@ export function useCollapsible(
     });
 
     return state;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 1.x: recomputed when the number of hunks changes, not on every new hunks array
   }, [hunks.length, defaultState, autoCollapseThreshold]);
 
   const [collapsedState, setCollapsedState] = useState<Map<number, boolean>>(initialState);

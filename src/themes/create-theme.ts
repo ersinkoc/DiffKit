@@ -18,7 +18,7 @@ function getBaseTheme(name: string): Theme {
  * Merge theme colors
  */
 function mergeColors(base: ThemeColors, overrides: DeepPartial<ThemeColors>): ThemeColors {
-  const result = { ...base, syntax: { ...base.syntax } } as ThemeColors;
+  const result = { ...base, syntax: { ...base.syntax } };
 
   for (const key of Object.keys(overrides) as Array<keyof ThemeColors>) {
     const value = overrides[key];
