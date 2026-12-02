@@ -2,12 +2,7 @@
  * Tests for DOM differ
  */
 
-
-import {
-  diffDOM,
-  nodesEqual,
-  findMatchingNode,
-} from '../../src/plugins/html-dom/dom-differ.js';
+import { diffDOM, nodesEqual, findMatchingNode } from '../../src/plugins/html-dom/dom-differ.js';
 import type { DOMNode } from '../../src/plugins/types.js';
 
 describe('diffDOM', () => {
@@ -53,7 +48,9 @@ describe('diffDOM', () => {
 
   it('should detect element tag name change', () => {
     const oldNodes: DOMNode[] = [{ type: 'element', tagName: 'div', attributes: {}, children: [] }];
-    const newNodes: DOMNode[] = [{ type: 'element', tagName: 'span', attributes: {}, children: [] }];
+    const newNodes: DOMNode[] = [
+      { type: 'element', tagName: 'span', attributes: {}, children: [] },
+    ];
 
     const diffs = diffDOM(oldNodes, newNodes);
 
@@ -77,9 +74,7 @@ describe('diffDOM', () => {
   });
 
   it('should detect attribute addition', () => {
-    const oldNodes: DOMNode[] = [
-      { type: 'element', tagName: 'div', attributes: {}, children: [] },
-    ];
+    const oldNodes: DOMNode[] = [{ type: 'element', tagName: 'div', attributes: {}, children: [] }];
     const newNodes: DOMNode[] = [
       { type: 'element', tagName: 'div', attributes: { id: 'test' }, children: [] },
     ];
@@ -94,9 +89,7 @@ describe('diffDOM', () => {
     const oldNodes: DOMNode[] = [
       { type: 'element', tagName: 'div', attributes: { id: 'test' }, children: [] },
     ];
-    const newNodes: DOMNode[] = [
-      { type: 'element', tagName: 'div', attributes: {}, children: [] },
-    ];
+    const newNodes: DOMNode[] = [{ type: 'element', tagName: 'div', attributes: {}, children: [] }];
 
     const diffs = diffDOM(oldNodes, newNodes);
 

@@ -2,7 +2,6 @@
  * Tests for unified diff/patch parser
  */
 
-
 import parseUnifiedDiff, {
   parsePatch,
   isValidUnifiedDiff,
@@ -126,7 +125,7 @@ describe('parseUnifiedDiffFull', () => {
 
     const result = parseUnifiedDiffFull(diff);
 
-    expect(result.hunks[0]?.changes.some(c => c.content === '')).toBe(true);
+    expect(result.hunks[0]?.changes.some((c) => c.content === '')).toBe(true);
   });
 
   it('should parse file names with timestamps', () => {
@@ -379,9 +378,9 @@ describe('extractChanges', () => {
     const changes = extractChanges(diff);
 
     expect(changes).toHaveLength(4);
-    expect(changes.filter(c => c.type === 'add')).toHaveLength(1);
-    expect(changes.filter(c => c.type === 'delete')).toHaveLength(1);
-    expect(changes.filter(c => c.type === 'normal')).toHaveLength(2);
+    expect(changes.filter((c) => c.type === 'add')).toHaveLength(1);
+    expect(changes.filter((c) => c.type === 'delete')).toHaveLength(1);
+    expect(changes.filter((c) => c.type === 'normal')).toHaveLength(2);
   });
 
   it('should extract changes from multiple hunks', () => {
@@ -398,8 +397,8 @@ describe('extractChanges', () => {
 
     const changes = extractChanges(diff);
 
-    expect(changes.filter(c => c.type === 'add')).toHaveLength(2);
-    expect(changes.filter(c => c.type === 'delete')).toHaveLength(2);
+    expect(changes.filter((c) => c.type === 'add')).toHaveLength(2);
+    expect(changes.filter((c) => c.type === 'delete')).toHaveLength(2);
   });
 
   it('should handle empty diff', () => {
@@ -421,8 +420,8 @@ describe('reverseDiff', () => {
     const parsed = parseUnifiedDiffFull(diff);
     const reversed = reverseDiff(parsed);
 
-    const addChange = reversed.hunks[0]?.changes.find(c => c.type === 'add');
-    const deleteChange = reversed.hunks[0]?.changes.find(c => c.type === 'delete');
+    const addChange = reversed.hunks[0]?.changes.find((c) => c.type === 'add');
+    const deleteChange = reversed.hunks[0]?.changes.find((c) => c.type === 'delete');
 
     expect(addChange?.content).toBe('deleted');
     expect(deleteChange?.content).toBe('added');
@@ -620,7 +619,9 @@ line9`;
     expect(() => applyDiff('A\n', reverseDiff(truncated))).toThrow(/truncated or malformed/);
 
     // A truncated later hunk is rejected too
-    const second = parseUnifiedDiffFull('--- a\n+++ b\n@@ -1 +1 @@\n-a\n+A\n@@ -5,2 +5,2 @@\n-e\n-f\n+E\n');
+    const second = parseUnifiedDiffFull(
+      '--- a\n+++ b\n@@ -1 +1 @@\n-a\n+A\n@@ -5,2 +5,2 @@\n-e\n-f\n+E\n'
+    );
     expect(() => applyDiff('a\nb\nc\nd\ne\nf\n', second)).toThrow(/truncated or malformed/);
 
     // The complete hunk applies
@@ -722,7 +723,7 @@ describe('edge cases', () => {
     const result = parseUnifiedDiffFull(diff);
 
     expect(result.hunks[0]?.changes).toHaveLength(2);
-    expect(result.hunks[0]?.changes.every(c => c.type === 'normal')).toBe(true);
+    expect(result.hunks[0]?.changes.every((c) => c.type === 'normal')).toBe(true);
   });
 
   it('should handle very long lines', () => {

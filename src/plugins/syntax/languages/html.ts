@@ -38,7 +38,11 @@ const patterns: TokenPattern[] = [
   { type: 'attribute', pattern: /\b[a-zA-Z][a-zA-Z0-9-]*(?=\s*=)/ },
 
   // Boolean attributes
-  { type: 'attribute', pattern: /\b(?:disabled|checked|readonly|required|autofocus|autoplay|controls|loop|muted|multiple|selected|hidden|async|defer)\b/ },
+  {
+    type: 'attribute',
+    pattern:
+      /\b(?:disabled|checked|readonly|required|autofocus|autoplay|controls|loop|muted|multiple|selected|hidden|async|defer)\b/,
+  },
 
   // Close bracket
   { type: 'punctuation', pattern: /\/>|>/ },

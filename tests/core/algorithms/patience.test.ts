@@ -2,7 +2,6 @@
  * Patience algorithm tests
  */
 
-
 import { patienceAlgorithm } from '../../../src/core/algorithms/patience.js';
 
 describe('patienceAlgorithm', () => {
@@ -42,20 +41,8 @@ describe('patienceAlgorithm', () => {
 
   it('should use unique lines as anchors', () => {
     // 'function' appears once in each, should be anchor
-    const old = [
-      'header',
-      'function test() {',
-      '  old code',
-      '}',
-      'footer',
-    ];
-    const newLines = [
-      'header',
-      'function test() {',
-      '  new code',
-      '}',
-      'footer',
-    ];
+    const old = ['header', 'function test() {', '  old code', '}', 'footer'];
+    const newLines = ['header', 'function test() {', '  new code', '}', 'footer'];
 
     const result = patienceAlgorithm.diff(old, newLines);
 

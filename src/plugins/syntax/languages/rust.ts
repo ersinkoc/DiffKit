@@ -21,11 +21,23 @@ const patterns: TokenPattern[] = [
   { type: 'lifetime', pattern: /'[a-zA-Z_][a-zA-Z0-9_]*/ },
 
   // Numbers
-  { type: 'number', pattern: /\b0x[a-fA-F0-9_]+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)?\b/ },
-  { type: 'number', pattern: /\b0o[0-7_]+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)?\b/ },
-  { type: 'number', pattern: /\b0b[01_]+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)?\b/ },
+  {
+    type: 'number',
+    pattern: /\b0x[a-fA-F0-9_]+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)?\b/,
+  },
+  {
+    type: 'number',
+    pattern: /\b0o[0-7_]+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)?\b/,
+  },
+  {
+    type: 'number',
+    pattern: /\b0b[01_]+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)?\b/,
+  },
   { type: 'number', pattern: /\b\d[\d_]*\.[\d_]*(?:e[+-]?[\d_]+)?(?:f32|f64)?\b/i },
-  { type: 'number', pattern: /\b\d[\d_]*(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64)?\b/ },
+  {
+    type: 'number',
+    pattern: /\b\d[\d_]*(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64)?\b/,
+  },
 
   // Keywords
   {
@@ -44,7 +56,8 @@ const patterns: TokenPattern[] = [
   // Built-in macros
   {
     type: 'macro',
-    pattern: /\b(?:println|print|format|panic|assert|assert_eq|assert_ne|debug_assert|vec|todo|unimplemented|unreachable)!/,
+    pattern:
+      /\b(?:println|print|format|panic|assert|assert_eq|assert_ne|debug_assert|vec|todo|unimplemented|unreachable)!/,
   },
 
   // Built-in values

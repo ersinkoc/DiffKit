@@ -174,7 +174,9 @@ export function renderInlineCharDiff(
   const { lineNumbers = true, wrapLines = true } = options;
 
   const lines: string[] = [];
-  lines.push(`<div class="diffkit-diff diffkit-inline diffkit-char-diff"${themeAttributes(theme)}>`);
+  lines.push(
+    `<div class="diffkit-diff diffkit-inline diffkit-char-diff"${themeAttributes(theme)}>`
+  );
 
   for (const hunk of result.hunks) {
     lines.push('<div class="diffkit-hunk">');
@@ -190,7 +192,15 @@ export function renderInlineCharDiff(
       } else if (change.type === 'delete') {
         const nextChange = hunk.changes[i + 1];
         if (nextChange && nextChange.type === 'add') {
-          lines.push(renderCharDiffLine(change, nextChange, lineNumbers, wrapLines, result.options.ignoreCase === true));
+          lines.push(
+            renderCharDiffLine(
+              change,
+              nextChange,
+              lineNumbers,
+              wrapLines,
+              result.options.ignoreCase === true
+            )
+          );
           i += 2;
         } else {
           lines.push(renderDeleteLine(change, lineNumbers, wrapLines));
@@ -250,7 +260,10 @@ function renderCharDiffLine(
     gutter = `<div class="diffkit-gutter"><span class="diffkit-line-old">${delChange.oldLineNumber ?? ''}</span><span class="diffkit-line-new">${addChange.newLineNumber ?? ''}</span></div>`;
   }
 
-  const segments = computeInlineDiff(delChange.content, addChange.content, { granularity: 'char', ignoreCase });
+  const segments = computeInlineDiff(delChange.content, addChange.content, {
+    granularity: 'char',
+    ignoreCase,
+  });
   const content = segments
     .map((seg) => {
       const text = escapeHtml(seg.text);

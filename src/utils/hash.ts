@@ -49,10 +49,7 @@ export function fnv1a(str: string): number {
  * Create a hash map for an array of strings
  * Used for fast lookups in diff algorithms
  */
-export function createHashMap<T>(
-  items: T[],
-  keyFn: (item: T) => string
-): Map<number, T[]> {
+export function createHashMap<T>(items: T[], keyFn: (item: T) => string): Map<number, T[]> {
   const map = new Map<number, T[]>();
 
   for (const item of items) {

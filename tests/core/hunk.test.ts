@@ -2,7 +2,6 @@
  * Hunk tests
  */
 
-
 import {
   generateHunks,
   formatHunkHeader,

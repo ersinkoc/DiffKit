@@ -51,10 +51,7 @@ function formatChange(change: Change, options: Required<CopyHunkOptions>): strin
   let line = '';
 
   if (options.includeLineNumbers) {
-    const lineNum =
-      change.type === 'delete'
-        ? change.oldLineNumber
-        : change.newLineNumber;
+    const lineNum = change.type === 'delete' ? change.oldLineNumber : change.newLineNumber;
     line += `${lineNum ?? ''}\t`;
   }
 
@@ -488,9 +485,7 @@ describe('Edge cases', () => {
   });
 
   it('should handle special characters in content', () => {
-    const hunk = createMockHunk([
-      { type: 'add', content: '<script>alert("xss")</script>' },
-    ]);
+    const hunk = createMockHunk([{ type: 'add', content: '<script>alert("xss")</script>' }]);
 
     const result = formatHunk(hunk, defaultHunkOptions);
 

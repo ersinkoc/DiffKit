@@ -7,11 +7,26 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { parseMarkdown, getPlainText } from '../../src/plugins/markdown/index.js';
 import { deepMerge, deepClone } from '../../src/utils/merge.js';
 import { escapeHtml, unescapeHtml } from '../../src/utils/escape.js';
-import { decodeHtmlEntities, stripHtmlTags, containsHtml } from '../../src/plugins/html-text/index.js';
+import {
+  decodeHtmlEntities,
+  stripHtmlTags,
+  containsHtml,
+} from '../../src/plugins/html-text/index.js';
 import { htmlDomPlugin } from '../../src/plugins/html-dom/index.js';
 import { parseHTML, serializeHTML } from '../../src/plugins/html-dom/dom-parser.js';
-import { createTheme, getTheme, githubDark, githubLight, generateStylesheet, cssVarsToString } from '../../src/themes/index.js';
-import { getTokenizer, isLanguageSupported, detectLanguage } from '../../src/plugins/syntax/languages/index.js';
+import {
+  createTheme,
+  getTheme,
+  githubDark,
+  githubLight,
+  generateStylesheet,
+  cssVarsToString,
+} from '../../src/themes/index.js';
+import {
+  getTokenizer,
+  isLanguageSupported,
+  detectLanguage,
+} from '../../src/plugins/syntax/languages/index.js';
 import { createDiff, DiffEngine } from '../../src/core/diff-engine.js';
 import { HTMLRenderer } from '../../src/renderers/html/index.js';
 import { ThemeProvider } from '../../src/renderers/react/ThemeProvider.js';
@@ -70,7 +85,9 @@ describe('HTML entity handling', () => {
   it('decodeHtmlEntities decodes in one pass and supports astral code points', () => {
     expect(decodeHtmlEntities('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;');
     expect(decodeHtmlEntities('&#128512; &#x1F600;')).toBe('😀 😀');
-    expect(decodeHtmlEntities('&#xD800; &#99999999; &unknown;')).toBe('&#xD800; &#99999999; &unknown;');
+    expect(decodeHtmlEntities('&#xD800; &#99999999; &unknown;')).toBe(
+      '&#xD800; &#99999999; &unknown;'
+    );
   });
 });
 
@@ -81,7 +98,10 @@ describe('HTML plugins keep line structure', () => {
 
   it('htmlDomPlugin puts block elements on their own lines', () => {
     const engine = new DiffEngine().use(htmlDomPlugin());
-    const result = engine.diff('<ul><li>one</li><li>two</li></ul>', '<ul><li>one</li><li>TWO</li></ul>');
+    const result = engine.diff(
+      '<ul><li>one</li><li>two</li></ul>',
+      '<ul><li>one</li><li>TWO</li></ul>'
+    );
     const changed = result.hunks.flatMap((h) => h.changes).filter((c) => c.type !== 'normal');
     expect(changed.map((c) => c.content)).toEqual(['<li>two</li>', '<li>TWO</li>']);
   });
@@ -158,7 +178,10 @@ describe('syntax languages', () => {
 describe('React components', () => {
   it('DiffView without a theme prop uses the ThemeProvider theme', () => {
     const html = renderToStaticMarkup(
-      createElement(ThemeProvider, { theme: 'github-light', children: createElement(DiffView, { old: 'a\n', new: 'b\n' }) })
+      createElement(ThemeProvider, {
+        theme: 'github-light',
+        children: createElement(DiffView, { old: 'a\n', new: 'b\n' }),
+      })
     );
     const backgrounds = [...html.matchAll(/--diffkit-bg:([^;"]+)/g)].map((m) => m[1]!.trim());
     expect(backgrounds.length).toBeGreaterThan(1);

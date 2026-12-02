@@ -2,7 +2,6 @@
  * LCS utility tests
  */
 
-
 import {
   computeLCS,
   findUniqueLines,

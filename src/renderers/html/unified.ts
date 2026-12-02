@@ -19,7 +19,9 @@ export function renderUnified(
 
   const lines: string[] = [];
 
-  lines.push(`<div class="diffkit-diff diffkit-unified"${themeAttributes(theme)}>${renderHunks(result.hunks, lineNumbers, wrapLines)}</div>`);
+  lines.push(
+    `<div class="diffkit-diff diffkit-unified"${themeAttributes(theme)}>${renderHunks(result.hunks, lineNumbers, wrapLines)}</div>`
+  );
 
   return lines.join('\n');
 }
@@ -36,7 +38,9 @@ function renderHunks(hunks: Hunk[], lineNumbers: boolean, wrapLines: boolean): s
  */
 function renderHunk(hunk: Hunk, lineNumbers: boolean, wrapLines: boolean): string {
   const header = div('diffkit-hunk-header', escapeHtml(hunk.header));
-  const changes = hunk.changes.map((change) => renderChange(change, lineNumbers, wrapLines)).join('');
+  const changes = hunk.changes
+    .map((change) => renderChange(change, lineNumbers, wrapLines))
+    .join('');
 
   return div('diffkit-hunk', header + changes);
 }
@@ -132,7 +136,9 @@ export function renderUnifiedWithSyntax(
         content = lineTokens
           .map((t) => {
             const cls = t.type ? `diffkit-syntax-${t.type}` : '';
-            return cls ? `<span class="${escapeHtml(cls)}">${escapeHtml(t.value)}</span>` : escapeHtml(t.value);
+            return cls
+              ? `<span class="${escapeHtml(cls)}">${escapeHtml(t.value)}</span>`
+              : escapeHtml(t.value);
           })
           .join('');
       } else {

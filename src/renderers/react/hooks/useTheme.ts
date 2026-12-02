@@ -61,7 +61,7 @@ export function useThemeCSSVars(theme?: Theme | string): Record<string, string> 
     if (theme === undefined) {
       return context.cssVars;
     }
-    const resolvedTheme = typeof theme === 'string' ? getTheme(theme) ?? defaultTheme : theme;
+    const resolvedTheme = typeof theme === 'string' ? (getTheme(theme) ?? defaultTheme) : theme;
     return generateCSSVars(resolvedTheme);
   }, [theme, context.cssVars]);
 }

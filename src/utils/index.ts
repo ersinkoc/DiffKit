@@ -13,11 +13,4 @@ export {
   escapeForDisplay,
   stripAnsi,
 } from './escape.js';
-export {
-  deepMerge,
-  deepMergeAll,
-  shallowMerge,
-  deepClone,
-  pick,
-  omit,
-} from './merge.js';
+export { deepMerge, deepMergeAll, shallowMerge, deepClone, pick, omit } from './merge.js';

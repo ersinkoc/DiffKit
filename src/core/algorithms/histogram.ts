@@ -215,15 +215,7 @@ function histogramDiffMiddle(
 
   // Before the split
   if (bestOldIdx > 0 || bestNewIdx > 0) {
-    const beforeOps = histogramDiff(
-      oldRange,
-      newRange,
-      0,
-      bestOldIdx,
-      0,
-      bestNewIdx,
-      depth + 1
-    );
+    const beforeOps = histogramDiff(oldRange, newRange, 0, bestOldIdx, 0, bestNewIdx, depth + 1);
 
     pushShifted(operations, beforeOps, oldStart, newStart);
   }

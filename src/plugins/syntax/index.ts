@@ -3,7 +3,12 @@
  */
 
 import type { DiffPlugin, Token, SyntaxPluginOptions } from '../types.js';
-import { getTokenizer, detectLanguage, isLanguageSupported, listLanguages } from './languages/index.js';
+import {
+  getTokenizer,
+  detectLanguage,
+  isLanguageSupported,
+  listLanguages,
+} from './languages/index.js';
 
 export { getTokenizer, detectLanguage, isLanguageSupported, listLanguages };
 export * from './tokenizer.js';
@@ -16,7 +21,8 @@ export function syntaxPlugin(options: SyntaxPluginOptions = {}): DiffPlugin {
 
   // The configured language applies right away, also when the plugin is used
   // directly (without being registered on an engine first)
-  const detectedLanguage: string | undefined = language !== 'auto' && language ? language : undefined;
+  const detectedLanguage: string | undefined =
+    language !== 'auto' && language ? language : undefined;
   const tokenizer: ((content: string) => Token[]) | undefined = detectedLanguage
     ? getTokenizer(detectedLanguage)
     : undefined;

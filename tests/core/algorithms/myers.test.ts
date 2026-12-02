@@ -2,7 +2,6 @@
  * Myers algorithm tests
  */
 
-
 import { myersAlgorithm } from '../../../src/core/algorithms/myers.js';
 
 describe('myersAlgorithm', () => {

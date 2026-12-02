@@ -33,7 +33,8 @@ export function DiffHunk({
             onClick={
               onLineClick
                 ? () => {
-                    const lineNum = change.type === 'delete' ? change.oldLineNumber : change.newLineNumber;
+                    const lineNum =
+                      change.type === 'delete' ? change.oldLineNumber : change.newLineNumber;
                     const side = change.type === 'delete' ? 'old' : 'new';
                     if (lineNum) {
                       onLineClick(lineNum, side);

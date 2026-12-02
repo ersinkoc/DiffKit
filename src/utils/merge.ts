@@ -20,7 +20,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  */
 function setOwn(obj: Record<string, unknown>, key: string, value: unknown): void {
   if (key === '__proto__') {
-    Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+    Object.defineProperty(obj, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   } else {
     obj[key] = value;
   }
@@ -30,7 +35,10 @@ function setOwn(obj: Record<string, unknown>, key: string, value: unknown): void
  * Deep merge two objects
  * Source properties override target properties
  */
-export function deepMerge<T extends object, S extends object = Partial<T>>(target: T, source: S): T & S {
+export function deepMerge<T extends object, S extends object = Partial<T>>(
+  target: T,
+  source: S
+): T & S {
   const result = { ...target } as Record<string, unknown>;
   const src = source as Record<string, unknown>;
   const tgt = target as Record<string, unknown>;
@@ -62,7 +70,10 @@ export function deepMergeAll<T extends object = Record<string, unknown>>(...obje
  * Shallow merge with explicit undefined handling
  * undefined values in source are ignored
  */
-export function shallowMerge<T extends object, S extends object = Partial<T>>(target: T, source: S): T & S {
+export function shallowMerge<T extends object, S extends object = Partial<T>>(
+  target: T,
+  source: S
+): T & S {
   const result = { ...target } as Record<string, unknown>;
 
   for (const [key, value] of Object.entries(source)) {
@@ -127,7 +138,10 @@ function cloneValue(obj: unknown, seen: WeakMap<object, unknown>): unknown {
     return set;
   }
 
-  const result = Object.create(Object.getPrototypeOf(obj) as object | null) as Record<string, unknown>;
+  const result = Object.create(Object.getPrototypeOf(obj) as object | null) as Record<
+    string,
+    unknown
+  >;
   seen.set(obj, result);
   for (const key of Object.keys(obj)) {
     setOwn(result, key, cloneValue((obj as Record<string, unknown>)[key], seen));

@@ -139,7 +139,11 @@ const MAX_TOKEN_DIFF_WORK = 2_000_000;
  * of {@link diffWords} and the HTML renderers' inline highlights are built from.
  * @internal
  */
-export function diffLineRuns(oldLine: string, newLine: string, options: WordDiffOptions = {}): LineDiffRun[] {
+export function diffLineRuns(
+  oldLine: string,
+  newLine: string,
+  options: WordDiffOptions = {}
+): LineDiffRun[] {
   const opts = { ...defaultOptions, ...options };
   if (oldLine === newLine) {
     return oldLine === '' ? [] : [{ type: 'equal', oldText: oldLine, newText: newLine }];
@@ -153,7 +157,11 @@ export function diffLineRuns(oldLine: string, newLine: string, options: WordDiff
     const newKeys = newTokens.map((t) => tokenKey(t, opts));
 
     let prefix = 0;
-    while (prefix < oldKeys.length && prefix < newKeys.length && oldKeys[prefix] === newKeys[prefix]) {
+    while (
+      prefix < oldKeys.length &&
+      prefix < newKeys.length &&
+      oldKeys[prefix] === newKeys[prefix]
+    ) {
       prefix++;
     }
     let suffix = 0;
@@ -168,7 +176,13 @@ export function diffLineRuns(oldLine: string, newLine: string, options: WordDiff
     const newMid = newKeys.length - prefix - suffix;
 
     const runs: LineDiffRun[] = [];
-    const push = (type: LineDiffRun['type'], oldFrom: number, oldTo: number, newFrom: number, newTo: number): void => {
+    const push = (
+      type: LineDiffRun['type'],
+      oldFrom: number,
+      oldTo: number,
+      newFrom: number,
+      newTo: number
+    ): void => {
       const oldText = oldTokens.slice(oldFrom, oldTo).join('');
       const newText = newTokens.slice(newFrom, newTo).join('');
       const last = runs[runs.length - 1];
@@ -197,7 +211,13 @@ export function diffLineRuns(oldLine: string, newLine: string, options: WordDiff
     } else {
       for (const op of ops) {
         if (op.type === 'equal') {
-          push('equal', prefix + op.oldStart, prefix + op.oldEnd, prefix + op.newStart, prefix + op.newEnd);
+          push(
+            'equal',
+            prefix + op.oldStart,
+            prefix + op.oldEnd,
+            prefix + op.newStart,
+            prefix + op.newEnd
+          );
         } else if (op.type === 'delete') {
           push('delete', prefix + op.oldStart, prefix + op.oldEnd, 0, 0);
         } else {
@@ -206,7 +226,13 @@ export function diffLineRuns(oldLine: string, newLine: string, options: WordDiff
       }
     }
     if (suffix > 0) {
-      push('equal', oldKeys.length - suffix, oldKeys.length, newKeys.length - suffix, newKeys.length);
+      push(
+        'equal',
+        oldKeys.length - suffix,
+        oldKeys.length,
+        newKeys.length - suffix,
+        newKeys.length
+      );
     }
     return runs;
   }
@@ -289,7 +315,13 @@ const MAX_SIMILARITY_WORK = 2_000_000;
  * spent, the words both lines share regardless of order are counted instead
  * (an upper bound of the exact score).
  */
-function calculateLineSimilarity(a: string, aTokens: string[], b: string, bTokens: string[], budget: Budget): number {
+function calculateLineSimilarity(
+  a: string,
+  aTokens: string[],
+  b: string,
+  bTokens: string[],
+  budget: Budget
+): number {
   if (a === b) return 1;
   if (a.length === 0 || b.length === 0) return 0;
 

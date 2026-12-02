@@ -2,7 +2,6 @@
  * Syntax plugin tests
  */
 
-
 import { syntaxPlugin } from '../../src/plugins/syntax/index.js';
 import {
   getTokenizer,

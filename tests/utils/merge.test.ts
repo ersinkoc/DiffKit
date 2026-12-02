@@ -2,7 +2,6 @@
  * Tests for merge utilities
  */
 
-
 import {
   deepMerge,
   deepMergeAll,
@@ -86,11 +85,7 @@ describe('deepMergeAll', () => {
   });
 
   it('should merge nested objects from multiple sources', () => {
-    const result = deepMergeAll(
-      { config: { a: 1 } },
-      { config: { b: 2 } },
-      { config: { c: 3 } }
-    );
+    const result = deepMergeAll({ config: { a: 1 } }, { config: { b: 2 } }, { config: { c: 3 } });
 
     expect(result).toEqual({ config: { a: 1, b: 2, c: 3 } });
   });

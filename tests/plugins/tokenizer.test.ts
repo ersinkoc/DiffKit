@@ -2,7 +2,6 @@
  * Tests for syntax tokenizer
  */
 
-
 import {
   createTokenizer,
   simpleTokenize,
@@ -24,9 +23,7 @@ describe('createTokenizer', () => {
   });
 
   it('should include plain text between matches', () => {
-    const tokenize = createTokenizer([
-      { type: 'keyword', pattern: /\b(if|else)\b/ },
-    ]);
+    const tokenize = createTokenizer([{ type: 'keyword', pattern: /\b(if|else)\b/ }]);
 
     const tokens = tokenize('if test else');
 
@@ -34,9 +31,7 @@ describe('createTokenizer', () => {
   });
 
   it('should handle multiple lines', () => {
-    const tokenize = createTokenizer([
-      { type: 'keyword', pattern: /\b(const)\b/ },
-    ]);
+    const tokenize = createTokenizer([{ type: 'keyword', pattern: /\b(const)\b/ }]);
 
     const tokens = tokenize('const a\nconst b');
 
@@ -47,9 +42,7 @@ describe('createTokenizer', () => {
   });
 
   it('should add newline tokens between lines', () => {
-    const tokenize = createTokenizer([
-      { type: 'word', pattern: /\w+/ },
-    ]);
+    const tokenize = createTokenizer([{ type: 'word', pattern: /\w+/ }]);
 
     const tokens = tokenize('line1\nline2');
 
@@ -57,9 +50,7 @@ describe('createTokenizer', () => {
   });
 
   it('should set correct column positions', () => {
-    const tokenize = createTokenizer([
-      { type: 'word', pattern: /\btest\b/ },
-    ]);
+    const tokenize = createTokenizer([{ type: 'word', pattern: /\btest\b/ }]);
 
     const tokens = tokenize('xxx test yyy');
 
@@ -68,9 +59,7 @@ describe('createTokenizer', () => {
   });
 
   it('should handle empty content', () => {
-    const tokenize = createTokenizer([
-      { type: 'word', pattern: /\w+/ },
-    ]);
+    const tokenize = createTokenizer([{ type: 'word', pattern: /\w+/ }]);
 
     const tokens = tokenize('');
 
@@ -78,9 +67,7 @@ describe('createTokenizer', () => {
   });
 
   it('should handle content with no matches', () => {
-    const tokenize = createTokenizer([
-      { type: 'keyword', pattern: /\b(if|else)\b/ },
-    ]);
+    const tokenize = createTokenizer([{ type: 'keyword', pattern: /\b(if|else)\b/ }]);
 
     const tokens = tokenize('no keywords here');
 
@@ -104,10 +91,7 @@ describe('simpleTokenize', () => {
   it('should split by whitespace', () => {
     const tokens = simpleTokenize('hello world');
 
-    expect(tokens.filter((t) => t.type === 'text').map((t) => t.value)).toEqual([
-      'hello',
-      'world',
-    ]);
+    expect(tokens.filter((t) => t.type === 'text').map((t) => t.value)).toEqual(['hello', 'world']);
   });
 
   it('should identify whitespace tokens', () => {

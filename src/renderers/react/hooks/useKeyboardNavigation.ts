@@ -230,8 +230,7 @@ export function useKeyboardNavigation(
   const containerProps = {
     tabIndex: enabled ? 0 : -1,
     role: 'listbox',
-    'aria-activedescendant':
-      focusedIndex >= 0 ? `${idPrefix.current}-${focusedIndex}` : undefined,
+    'aria-activedescendant': focusedIndex >= 0 ? `${idPrefix.current}-${focusedIndex}` : undefined,
     onKeyDown: handleKeyDown,
   };
 

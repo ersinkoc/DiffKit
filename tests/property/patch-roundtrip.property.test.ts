@@ -8,7 +8,12 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDiff } from '../../src/core/diff-engine.js';
-import { applyDiff, parseUnifiedDiffFull, parsePatch, reverseDiff } from '../../src/core/unified-parser.js';
+import {
+  applyDiff,
+  parseUnifiedDiffFull,
+  parsePatch,
+  reverseDiff,
+} from '../../src/core/unified-parser.js';
 import { parseUnifiedDiff } from '../../src/core/hunk.js';
 import type { AlgorithmType } from '../../src/core/types.js';
 
@@ -23,7 +28,22 @@ function prng(seed: number): () => number {
   };
 }
 
-const PIECES = ['a', 'b', 'c', '', ' ', 'x y', '-- dash', '++ plus', '\\ back', '😀', 'é', '\t', '@@ -1 +1 @@', 'a\r'];
+const PIECES = [
+  'a',
+  'b',
+  'c',
+  '',
+  ' ',
+  'x y',
+  '-- dash',
+  '++ plus',
+  '\\ back',
+  '😀',
+  'é',
+  '\t',
+  '@@ -1 +1 @@',
+  'a\r',
+];
 const EOLS = ['\n', '\n', '\n', '\r\n'];
 
 function randomText(rand: () => number): string {
@@ -107,7 +127,11 @@ describe('unified diff round trip (property)', () => {
     for (let i = 0; i < 1500; i++) {
       const a = randomText(rand);
       const b = mutate(rand, a);
-      const options = { ...optionSets[i % optionSets.length]!, algorithm: algorithms[i % 3]!, context: i % 4 };
+      const options = {
+        ...optionSets[i % optionSets.length]!,
+        algorithm: algorithms[i % 3]!,
+        context: i % 4,
+      };
       const result = createDiff(a, b, options);
       const oldLines = referenceLines(a);
       const newLines = referenceLines(b);
@@ -155,10 +179,14 @@ describe('unified diff round trip (property)', () => {
     expect(createDiff('a\n', 'a').toUnifiedString()).toBe(
       '--- a\n+++ b\n@@ -1 +1 @@\n-a\n+a\n\\ No newline at end of file\n'
     );
-    expect(createDiff('', 'x\ny\n').toUnifiedString()).toBe('--- a\n+++ b\n@@ -0,0 +1,2 @@\n+x\n+y\n');
+    expect(createDiff('', 'x\ny\n').toUnifiedString()).toBe(
+      '--- a\n+++ b\n@@ -0,0 +1,2 @@\n+x\n+y\n'
+    );
     expect(createDiff('x\n', '').toUnifiedString()).toBe('--- a\n+++ b\n@@ -1 +0,0 @@\n-x\n');
     // Pure insertion without context: range starts at the line before
-    expect(createDiff('a\nb\n', 'a\nnew\nb\n', { context: 0 }).hunks[0]!.header).toBe('@@ -1,0 +2 @@');
+    expect(createDiff('a\nb\n', 'a\nnew\nb\n', { context: 0 }).hunks[0]!.header).toBe(
+      '@@ -1,0 +2 @@'
+    );
   });
 
   it('does not mistake "-- " / "++ " content lines for file headers', () => {
@@ -214,11 +242,18 @@ describe('unified diff output is accepted by external tools', () => {
         if (a === b) continue;
         const file = join(dir, 'file.txt');
         writeFileSync(file, a);
-        writeFileSync(join(dir, 'change.diff'), createDiff(a, b).toUnifiedString('file.txt', 'file.txt'));
-        const res = spawnSync('patch', ['--batch', '--silent', '--no-backup-if-mismatch', '-p0', '-i', 'change.diff'], {
-          cwd: dir,
-          encoding: 'utf8',
-        });
+        writeFileSync(
+          join(dir, 'change.diff'),
+          createDiff(a, b).toUnifiedString('file.txt', 'file.txt')
+        );
+        const res = spawnSync(
+          'patch',
+          ['--batch', '--silent', '--no-backup-if-mismatch', '-p0', '-i', 'change.diff'],
+          {
+            cwd: dir,
+            encoding: 'utf8',
+          }
+        );
         expect(res.stderr + res.stdout).toBe('');
         expect(res.status).toBe(0);
         expect(readFileSync(file, 'utf8')).toBe(b);
@@ -235,12 +270,19 @@ describe('unified diff output is accepted by external tools', () => {
         if (a === b) continue;
         const file = join(dir, 'file.txt');
         writeFileSync(file, a);
-        writeFileSync(join(dir, 'change.diff'), createDiff(a, b).toUnifiedString('a/file.txt', 'b/file.txt'));
-        const res = spawnSync('git', ['apply', '--unidiff-zero', '--whitespace=nowarn', 'change.diff'], {
-          cwd: dir,
-          encoding: 'utf8',
-          env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' },
-        });
+        writeFileSync(
+          join(dir, 'change.diff'),
+          createDiff(a, b).toUnifiedString('a/file.txt', 'b/file.txt')
+        );
+        const res = spawnSync(
+          'git',
+          ['apply', '--unidiff-zero', '--whitespace=nowarn', 'change.diff'],
+          {
+            cwd: dir,
+            encoding: 'utf8',
+            env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' },
+          }
+        );
         expect(res.stderr).toBe('');
         expect(res.status).toBe(0);
         expect(readFileSync(file, 'utf8')).toBe(b);

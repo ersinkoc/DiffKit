@@ -378,7 +378,8 @@ describe('Long, heavily rewritten lines', () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
   };
-  const word = (): string => Array.from({ length: 5 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]).join('');
+  const word = (): string =>
+    Array.from({ length: 5 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]).join('');
   const text = (segments: DiffSegment[]): string => segments.map((s) => s.text).join('');
 
   it('character diff of long lines stays fast and still rebuilds both lines', () => {
@@ -401,11 +402,15 @@ describe('Long, heavily rewritten lines', () => {
   it('line pairing stays fast on lines of many repeated words', () => {
     // 30 x 30 lines of 1,000 words from {a, b}: every exact similarity score is
     // an O(N * D) search (took seconds before the pairing had a budget)
-    const line = (): string => Array.from({ length: 1000 }, () => (rand() < 0.5 ? 'a' : 'b')).join(' ');
+    const line = (): string =>
+      Array.from({ length: 1000 }, () => (rand() < 0.5 ? 'a' : 'b')).join(' ');
     const deleted = Array.from({ length: 30 }, line);
     const added = Array.from({ length: 30 }, line);
     const start = performance.now();
-    const pairs = findLinePairs([...deleted, 'the quick brown fox'], [...added, 'the quick brown cat']);
+    const pairs = findLinePairs(
+      [...deleted, 'the quick brown fox'],
+      [...added, 'the quick brown cat']
+    );
     expect(performance.now() - start).toBeLessThan(1500);
     expect(pairs).toHaveLength(31);
     // Once the budget is spent the estimate still pairs the obvious match
@@ -426,7 +431,9 @@ describe('Long, heavily rewritten lines', () => {
     const x = Array.from({ length: 5000 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]!);
     const y = Array.from({ length: 5000 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]!);
     expect(myersDiffWithinBudget(x, y, 10_000)).toBeNull();
-    expect(myersDiffWithinBudget(['a', 'b', 'c'], ['a', 'x', 'c'], 10_000)).toEqual(myersAlgorithm.diff(['a', 'b', 'c'], ['a', 'x', 'c']));
+    expect(myersDiffWithinBudget(['a', 'b', 'c'], ['a', 'x', 'c'], 10_000)).toEqual(
+      myersAlgorithm.diff(['a', 'b', 'c'], ['a', 'x', 'c'])
+    );
 
     const result = diffWords(x.join(''), y.join(''), { granularity: 'char' });
     expect(text(result.oldSegments)).toBe(x.join(''));

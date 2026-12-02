@@ -183,12 +183,28 @@ describe('HunkNavigation logic', () => {
 
 describe('ChangeNavigation logic', () => {
   const mockChanges: Array<{ change: Change; hunkIndex: number; changeIndex: number }> = [
-    { change: { type: 'normal', content: 'line1', oldLineNumber: 1, newLineNumber: 1 }, hunkIndex: 0, changeIndex: 0 },
+    {
+      change: { type: 'normal', content: 'line1', oldLineNumber: 1, newLineNumber: 1 },
+      hunkIndex: 0,
+      changeIndex: 0,
+    },
     { change: { type: 'delete', content: 'old', oldLineNumber: 2 }, hunkIndex: 0, changeIndex: 1 },
     { change: { type: 'add', content: 'new', newLineNumber: 2 }, hunkIndex: 0, changeIndex: 2 },
-    { change: { type: 'normal', content: 'line3', oldLineNumber: 3, newLineNumber: 3 }, hunkIndex: 0, changeIndex: 3 },
-    { change: { type: 'delete', content: 'oldline10', oldLineNumber: 10 }, hunkIndex: 1, changeIndex: 0 },
-    { change: { type: 'add', content: 'newline11', newLineNumber: 11 }, hunkIndex: 1, changeIndex: 1 },
+    {
+      change: { type: 'normal', content: 'line3', oldLineNumber: 3, newLineNumber: 3 },
+      hunkIndex: 0,
+      changeIndex: 3,
+    },
+    {
+      change: { type: 'delete', content: 'oldline10', oldLineNumber: 10 },
+      hunkIndex: 1,
+      changeIndex: 0,
+    },
+    {
+      change: { type: 'add', content: 'newline11', newLineNumber: 11 },
+      hunkIndex: 1,
+      changeIndex: 1,
+    },
   ];
 
   it('should filter only additions', () => {

@@ -2,7 +2,6 @@
  * Parser tests
  */
 
-
 import {
   parse,
   splitLines,

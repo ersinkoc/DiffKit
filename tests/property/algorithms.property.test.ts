@@ -79,7 +79,12 @@ describe('diff algorithms: property tests', () => {
     it(`${algorithm.name} produces a valid edit script for random inputs`, () => {
       const rand = prng(1234);
       for (let i = 0; i < 1500; i++) {
-        const alphabet = i % 3 === 0 ? ['a', 'b'] : i % 3 === 1 ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+        const alphabet =
+          i % 3 === 0
+            ? ['a', 'b']
+            : i % 3 === 1
+              ? ['a', 'b', 'c', 'd']
+              : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
         const a = randomLines(rand, 14, alphabet);
         const b = rand() < 0.2 ? a.slice() : randomLines(rand, 14, alphabet);
         const ops = algorithm.diff(a, b);

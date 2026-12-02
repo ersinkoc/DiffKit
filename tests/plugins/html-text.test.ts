@@ -2,7 +2,6 @@
  * HTML text plugin tests
  */
 
-
 import {
   htmlTextPlugin,
   stripHtmlTags,

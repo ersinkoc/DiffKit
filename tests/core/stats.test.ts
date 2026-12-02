@@ -2,7 +2,6 @@
  * Stats tests
  */
 
-
 import {
   calculateStats,
   calculateStatsFromHunks,

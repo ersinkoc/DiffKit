@@ -44,7 +44,8 @@ const patterns: TokenPattern[] = [
   // Common classes
   {
     type: 'className',
-    pattern: /\b(?:String|Object|Integer|Long|Double|Float|Boolean|Character|Byte|Short|Class|System|Exception|Error|Thread|Runnable|List|Map|Set|Collection|ArrayList|HashMap|HashSet)\b/,
+    pattern:
+      /\b(?:String|Object|Integer|Long|Double|Float|Boolean|Character|Byte|Short|Class|System|Exception|Error|Thread|Runnable|List|Map|Set|Collection|ArrayList|HashMap|HashSet)\b/,
   },
 
   // Type names (capitalized)

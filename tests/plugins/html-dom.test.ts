@@ -2,8 +2,12 @@
  * HTML DOM plugin tests
  */
 
-
-import { htmlDomPlugin, parseHTML, serializeHTML, diffDOM } from '../../src/plugins/html-dom/index.js';
+import {
+  htmlDomPlugin,
+  parseHTML,
+  serializeHTML,
+  diffDOM,
+} from '../../src/plugins/html-dom/index.js';
 
 describe('htmlDomPlugin', () => {
   it('should create plugin', () => {

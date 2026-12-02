@@ -2,7 +2,6 @@
  * HTML renderer tests
  */
 
-
 import {
   HTMLRenderer,
   createHTMLRenderer,

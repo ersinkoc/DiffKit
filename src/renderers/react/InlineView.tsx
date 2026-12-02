@@ -172,7 +172,11 @@ function computeInlineDiff(
   const newWords = newLine.split(/(\s+)/);
 
   let prefixLen = 0;
-  while (prefixLen < oldWords.length && prefixLen < newWords.length && oldWords[prefixLen] === newWords[prefixLen]) {
+  while (
+    prefixLen < oldWords.length &&
+    prefixLen < newWords.length &&
+    oldWords[prefixLen] === newWords[prefixLen]
+  ) {
     prefixLen++;
   }
 
@@ -201,7 +205,10 @@ function computeInlineDiff(
   }
 
   if (suffixLen > 0) {
-    segments.push({ type: 'unchanged', text: oldWords.slice(oldWords.length - suffixLen).join('') });
+    segments.push({
+      type: 'unchanged',
+      text: oldWords.slice(oldWords.length - suffixLen).join(''),
+    });
   }
 
   return segments;

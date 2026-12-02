@@ -5,7 +5,7 @@
 
 import type { DiffPlugin, HTMLTextPluginOptions } from '../types.js';
 
-export { };
+export {};
 
 /**
  * HTML entities map
@@ -97,9 +97,17 @@ export function decodeHtmlEntities(html: string): string {
   // Single pass: "&amp;lt;" decodes to "&lt;", not "<"
   return html.replace(/&(#\d+|#x[a-fA-F0-9]+|[a-zA-Z][a-zA-Z0-9]*);/g, (match, body: string) => {
     if (body[0] === '#') {
-      const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      const code =
+        body[1] === 'x' || body[1] === 'X'
+          ? parseInt(body.slice(2), 16)
+          : parseInt(body.slice(1), 10);
       // Valid Unicode scalar values only (no lone surrogates, no out-of-range)
-      if (Number.isFinite(code) && code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)) {
+      if (
+        Number.isFinite(code) &&
+        code >= 0 &&
+        code <= 0x10ffff &&
+        (code < 0xd800 || code > 0xdfff)
+      ) {
         return String.fromCodePoint(code);
       }
       return match;

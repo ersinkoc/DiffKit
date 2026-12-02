@@ -154,7 +154,14 @@ function diffIgnoringBlankLines(
       const ox = oldIdx[op.oldStart + k]!;
       const ny = newIdx[op.newStart + k]!;
       flushGap(ox, ny);
-      operations.push({ type: 'equal', oldStart: ox, oldEnd: ox + 1, newStart: ny, newEnd: ny + 1, lines: [oldKeys[ox]!] });
+      operations.push({
+        type: 'equal',
+        oldStart: ox,
+        oldEnd: ox + 1,
+        newStart: ny,
+        newEnd: ny + 1,
+        lines: [oldKeys[ox]!],
+      });
       x = ox + 1;
       y = ny + 1;
     }
@@ -245,7 +252,9 @@ export class DiffEngine implements DiffEngineInterface {
     };
     const eolMatters = !this.ignoreWhitespace && !this.trimLines && !this.ignoreLineEndings;
     const toKey = (line: string, eol: string): string =>
-      eolMatters ? `${normalizeLine(line, normOptions)}\u0000${eol}` : normalizeLine(line, normOptions);
+      eolMatters
+        ? `${normalizeLine(line, normOptions)}\u0000${eol}`
+        : normalizeLine(line, normOptions);
     const oldKeys = oldLines.map((line, i) => toKey(line, oldSplit.eols[i]!));
     const newKeys = newLines.map((line, i) => toKey(line, newSplit.eols[i]!));
 

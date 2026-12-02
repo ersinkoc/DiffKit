@@ -2,7 +2,6 @@
  * Themes tests
  */
 
-
 import {
   createTheme,
   validateTheme,

@@ -188,7 +188,9 @@ function SplitSide({ change, side, lineNumbers, onLineClick }: SplitSideProps) {
       {lineNumbers && (
         <div className="diffkit-gutter">
           <LineNumber
-            number={change ? (side === 'left' ? change.oldLineNumber : change.newLineNumber) : undefined}
+            number={
+              change ? (side === 'left' ? change.oldLineNumber : change.newLineNumber) : undefined
+            }
             side={side === 'left' ? 'old' : 'new'}
           />
         </div>

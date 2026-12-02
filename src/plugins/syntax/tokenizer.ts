@@ -26,9 +26,7 @@ export function createTokenizer(patterns: TokenPattern[]): (content: string) => 
   }
 
   // Combine all patterns into a single regex with named groups
-  const combinedPattern = patterns
-    .map((p, i) => `(?<g${i}>${p.pattern.source})`)
-    .join('|');
+  const combinedPattern = patterns.map((p, i) => `(?<g${i}>${p.pattern.source})`).join('|');
 
   const regex = new RegExp(combinedPattern, 'gm');
 
@@ -89,7 +87,13 @@ export function createTokenizer(patterns: TokenPattern[]): (content: string) => 
   };
 }
 
-function pushLineEnd(tokens: Token[], line: string, lineNum: number, lastIndex: number, lineCount: number): void {
+function pushLineEnd(
+  tokens: Token[],
+  line: string,
+  lineNum: number,
+  lastIndex: number,
+  lineCount: number
+): void {
   // Add remaining text
   if (lastIndex < line.length) {
     tokens.push({
@@ -143,9 +147,19 @@ function createStickyTokenizer(patterns: TokenPattern[]): (content: string) => T
         }
 
         if (pos > lastIndex) {
-          tokens.push({ value: line.slice(lastIndex, pos), line: lineNum + 1, column: lastIndex + 1, type: 'plain' });
+          tokens.push({
+            value: line.slice(lastIndex, pos),
+            line: lineNum + 1,
+            column: lastIndex + 1,
+            type: 'plain',
+          });
         }
-        tokens.push({ value: matched.value, line: lineNum + 1, column: pos + 1, type: matched.type });
+        tokens.push({
+          value: matched.value,
+          line: lineNum + 1,
+          column: pos + 1,
+          type: matched.type,
+        });
         pos += matched.value.length;
         lastIndex = pos;
       }

@@ -28,10 +28,7 @@ export function parseHTML(html: string): DOMNode[] {
 /**
  * Parse a single node starting at position
  */
-function parseNode(
-  html: string,
-  start: number
-): { node: DOMNode; end: number } | null {
+function parseNode(html: string, start: number): { node: DOMNode; end: number } | null {
   // Skip whitespace
   while (start < html.length && /\s/.test(html[start]!)) {
     start++;
@@ -62,10 +59,7 @@ function parseNode(
 /**
  * Parse comment node
  */
-function parseComment(
-  html: string,
-  start: number
-): { node: DOMNode; end: number } | null {
+function parseComment(html: string, start: number): { node: DOMNode; end: number } | null {
   const endIndex = html.indexOf('-->', start + 4);
   if (endIndex === -1) {
     return {
@@ -89,10 +83,7 @@ function parseComment(
 /**
  * Parse element node
  */
-function parseElement(
-  html: string,
-  start: number
-): { node: DOMNode; end: number } | null {
+function parseElement(html: string, start: number): { node: DOMNode; end: number } | null {
   // Find tag name
   let pos = start + 1;
   const tagStart = pos;
@@ -146,8 +137,20 @@ function parseElement(
 
   // Void elements
   const voidElements = [
-    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
-    'link', 'meta', 'param', 'source', 'track', 'wbr',
+    'area',
+    'base',
+    'br',
+    'col',
+    'embed',
+    'hr',
+    'img',
+    'input',
+    'link',
+    'meta',
+    'param',
+    'source',
+    'track',
+    'wbr',
   ];
 
   if (voidElements.includes(tagName)) {
@@ -267,10 +270,7 @@ function parseAttribute(
 /**
  * Parse text node
  */
-function parseText(
-  html: string,
-  start: number
-): { node: DOMNode; end: number } | null {
+function parseText(html: string, start: number): { node: DOMNode; end: number } | null {
   let pos = start;
 
   while (pos < html.length && html[pos] !== '<') {
@@ -316,14 +316,61 @@ export interface SerializeOptions {
 }
 
 const BLOCK_ELEMENTS = new Set([
-  'address', 'article', 'aside', 'blockquote', 'body', 'dd', 'details', 'dialog', 'div', 'dl', 'dt',
-  'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head',
-  'header', 'hr', 'html', 'li', 'link', 'main', 'meta', 'nav', 'ol', 'p', 'pre', 'section', 'summary',
-  'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'ul', 'script', 'style',
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'body',
+  'dd',
+  'details',
+  'dialog',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'head',
+  'header',
+  'hr',
+  'html',
+  'li',
+  'link',
+  'main',
+  'meta',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'summary',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'title',
+  'tr',
+  'ul',
+  'script',
+  'style',
 ]);
 
 function escapeAttribute(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /**
@@ -345,8 +392,20 @@ function serializeNode(node: DOMNode, options: SerializeOptions = {}): string {
       const opening = attrs ? `<${node.tagName} ${attrs}>` : `<${node.tagName}>`;
 
       const voidElements = [
-        'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
-        'link', 'meta', 'param', 'source', 'track', 'wbr',
+        'area',
+        'base',
+        'br',
+        'col',
+        'embed',
+        'hr',
+        'img',
+        'input',
+        'link',
+        'meta',
+        'param',
+        'source',
+        'track',
+        'wbr',
       ];
 
       const isBlock = options.blockLineBreaks === true && BLOCK_ELEMENTS.has(node.tagName ?? '');

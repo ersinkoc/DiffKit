@@ -79,8 +79,7 @@ export function VirtualizedList<T>({
   const totalHeight = items.length * itemHeight;
 
   const { startIndex, endIndex } = useMemo(
-    () =>
-      calculateVisibleRange(scrollTop, containerHeight, itemHeight, items.length, overscan),
+    () => calculateVisibleRange(scrollTop, containerHeight, itemHeight, items.length, overscan),
     [scrollTop, containerHeight, itemHeight, items.length, overscan]
   );
 
@@ -142,12 +141,7 @@ export function VirtualizedList<T>({
   const fullClass = className ? `${baseClass} ${className}` : baseClass;
 
   return (
-    <div
-      ref={containerRef}
-      className={fullClass}
-      style={containerStyle}
-      onScroll={handleScroll}
-    >
+    <div ref={containerRef} className={fullClass} style={containerStyle} onScroll={handleScroll}>
       <div style={innerStyle}>{visibleItems}</div>
     </div>
   );
@@ -323,9 +317,7 @@ export function useFindLineIndex(lines: VirtualizedDiffLine[]) {
 
   const findByHunkIndex = useCallback(
     (hunkIndex: number): number => {
-      return lines.findIndex(
-        (line) => line.hunkIndex === hunkIndex && line.type === 'hunk-header'
-      );
+      return lines.findIndex((line) => line.hunkIndex === hunkIndex && line.type === 'hunk-header');
     },
     [lines]
   );

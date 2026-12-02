@@ -2,13 +2,13 @@
  * Tests for unified HTML renderer
  */
 
-
 import { renderUnified, renderUnifiedWithSyntax } from '../../src/renderers/html/unified.js';
 import type { DiffResult } from '../../src/core/types.js';
 
-
 /** Complete a partial mock into a DiffResult (methods are not used by the renderers) */
-function mockResult(partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' | 'newContent'>): DiffResult {
+function mockResult(
+  partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' | 'newContent'>
+): DiffResult {
   return {
     ...partial,
     options: {},
@@ -19,21 +19,22 @@ function mockResult(partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' |
 }
 
 describe('renderUnified', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
-    hunks: [
-      {
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        header: '@@ -1,1 +1,1 @@',
-        changes,
-      },
-    ],
-    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
-    oldContent: '',
-    newContent: '',
-  });
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult =>
+    mockResult({
+      hunks: [
+        {
+          oldStart: 1,
+          oldLines: 1,
+          newStart: 1,
+          newLines: 1,
+          header: '@@ -1,1 +1,1 @@',
+          changes,
+        },
+      ],
+      stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
+      oldContent: '',
+      newContent: '',
+    });
 
   it('should render unified diff view', () => {
     const result = createDiffResult([
@@ -47,9 +48,7 @@ describe('renderUnified', () => {
   });
 
   it('should render with + prefix for additions', () => {
-    const result = createDiffResult([
-      { type: 'add', content: 'added line', newLineNumber: 1 },
-    ]);
+    const result = createDiffResult([{ type: 'add', content: 'added line', newLineNumber: 1 }]);
 
     const html = renderUnified(result);
 
@@ -164,9 +163,7 @@ describe('renderUnified', () => {
   });
 
   it('should handle missing line numbers', () => {
-    const result = createDiffResult([
-      { type: 'normal', content: 'line' },
-    ]);
+    const result = createDiffResult([{ type: 'normal', content: 'line' }]);
 
     const html = renderUnified(result);
 
@@ -175,21 +172,22 @@ describe('renderUnified', () => {
 });
 
 describe('renderUnifiedWithSyntax', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
-    hunks: [
-      {
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        header: '@@ -1,1 +1,1 @@',
-        changes,
-      },
-    ],
-    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
-    oldContent: '',
-    newContent: '',
-  });
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult =>
+    mockResult({
+      hunks: [
+        {
+          oldStart: 1,
+          oldLines: 1,
+          newStart: 1,
+          newLines: 1,
+          header: '@@ -1,1 +1,1 @@',
+          changes,
+        },
+      ],
+      stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
+      oldContent: '',
+      newContent: '',
+    });
 
   it('should render with syntax tokens', () => {
     const result = createDiffResult([
@@ -197,12 +195,15 @@ describe('renderUnifiedWithSyntax', () => {
     ]);
 
     const tokens = new Map<number, { value: string; type?: string }[]>([
-      [1, [
-        { value: 'const', type: 'keyword' },
-        { value: ' x = ', type: undefined },
-        { value: '1', type: 'number' },
-        { value: ';' },
-      ]],
+      [
+        1,
+        [
+          { value: 'const', type: 'keyword' },
+          { value: ' x = ', type: undefined },
+          { value: '1', type: 'number' },
+          { value: ';' },
+        ],
+      ],
     ]);
 
     const html = renderUnifiedWithSyntax(result, tokens);
@@ -225,9 +226,7 @@ describe('renderUnifiedWithSyntax', () => {
   });
 
   it('should use oldLineNumber for deletions', () => {
-    const result = createDiffResult([
-      { type: 'delete', content: 'deleted', oldLineNumber: 5 },
-    ]);
+    const result = createDiffResult([{ type: 'delete', content: 'deleted', oldLineNumber: 5 }]);
 
     const tokens = new Map<number, { value: string; type?: string }[]>([
       [5, [{ value: 'deleted', type: 'keyword' }]],
@@ -239,9 +238,7 @@ describe('renderUnifiedWithSyntax', () => {
   });
 
   it('should use newLineNumber for additions', () => {
-    const result = createDiffResult([
-      { type: 'add', content: 'added', newLineNumber: 3 },
-    ]);
+    const result = createDiffResult([{ type: 'add', content: 'added', newLineNumber: 3 }]);
 
     const tokens = new Map<number, { value: string; type?: string }[]>([
       [3, [{ value: 'added', type: 'string' }]],

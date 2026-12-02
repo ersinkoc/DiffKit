@@ -110,24 +110,36 @@ describe('patienceLCS', () => {
 
 describe('unchanged lines that differ only in ignored whitespace or case', () => {
   const rightColumn = (html: string): string[] =>
-    [...html.matchAll(/diffkit-right diffkit-normal"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">([^<]*)</g)].map(
-      (m) => m[1]!
-    );
+    [
+      ...html.matchAll(
+        /diffkit-right diffkit-normal"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">([^<]*)</g
+      ),
+    ].map((m) => m[1]!);
 
   it('carry the new text in newContent and the split view shows it in the new column', () => {
     const ws = createDiff('    a\nb\n', 'a\nc\n', { ignoreWhitespace: true });
-    expect(ws.hunks[0]!.changes[0]).toMatchObject({ type: 'normal', content: '    a', newContent: 'a' });
+    expect(ws.hunks[0]!.changes[0]).toMatchObject({
+      type: 'normal',
+      content: '    a',
+      newContent: 'a',
+    });
     expect(rightColumn(ws.toHTML({ mode: 'split' }))).toEqual(['a']);
-    expect(ws.toHTML({ mode: 'split' })).toContain('diffkit-left diffkit-normal"><div class="diffkit-gutter">1</div><div class="diffkit-content">    a<');
+    expect(ws.toHTML({ mode: 'split' })).toContain(
+      'diffkit-left diffkit-normal"><div class="diffkit-gutter">1</div><div class="diffkit-content">    a<'
+    );
 
     const ic = createDiff('Hello\nb\n', 'hello\nc\n', { ignoreCase: true });
     expect(rightColumn(ic.toHTML({ mode: 'split' }))).toEqual(['hello']);
-    expect(createDiff(' x \ny\n', 'x\nz\n', { trimLines: true }).hunks[0]!.changes[0]!.newContent).toBe('x');
+    expect(
+      createDiff(' x \ny\n', 'x\nz\n', { trimLines: true }).hunks[0]!.changes[0]!.newContent
+    ).toBe('x');
   });
 
   it('do not get newContent when both texts are the same', () => {
     expect('newContent' in createDiff('a\nb\n', 'a\nc\n').hunks[0]!.changes[0]!).toBe(false);
-    expect(createDiff('x\r\ny\n', 'x\nz\n', { ignoreLineEndings: true }).hunks[0]!.changes[0]!.newContent).toBeUndefined();
+    expect(
+      createDiff('x\r\ny\n', 'x\nz\n', { ignoreLineEndings: true }).hunks[0]!.changes[0]!.newContent
+    ).toBeUndefined();
   });
 
   it('reverseDiff swaps the old and new text', () => {

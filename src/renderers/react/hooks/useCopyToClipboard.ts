@@ -90,16 +90,11 @@ const defaultHunkOptions: Required<CopyHunkOptions> = {
 /**
  * Format a change for copying
  */
-function formatChange(
-  change: Change,
-  options: Required<CopyHunkOptions>
-): string {
+function formatChange(change: Change, options: Required<CopyHunkOptions>): string {
   let line = '';
 
   if (options.includeLineNumbers) {
-    const lineNum = change.type === 'delete'
-      ? change.oldLineNumber
-      : change.newLineNumber;
+    const lineNum = change.type === 'delete' ? change.oldLineNumber : change.newLineNumber;
     line += `${lineNum ?? ''}\t`;
   }
 
@@ -135,9 +130,7 @@ function formatHunk(hunk: Hunk, options: Required<CopyHunkOptions>): string {
 /**
  * Hook for copy to clipboard functionality
  */
-export function useCopyToClipboard(
-  options: CopyToClipboardOptions = {}
-): CopyToClipboardResult {
+export function useCopyToClipboard(options: CopyToClipboardOptions = {}): CopyToClipboardResult {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 1.x behaviour: options are merged on every render
   const opts = { ...defaultOptions, ...options };
   const [status, setStatus] = useState<CopyStatus>('idle');

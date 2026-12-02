@@ -2,7 +2,6 @@
  * Full flow integration tests
  */
 
-
 import {
   createDiff,
   DiffEngine,
@@ -28,10 +27,7 @@ describe('Full diff workflow', () => {
     const engine = new DiffEngine({ algorithm: 'patience' });
     engine.use(syntaxPlugin({ language: 'javascript' }));
 
-    const diff = engine.diff(
-      'const x = 1;',
-      'const y = 2;'
-    );
+    const diff = engine.diff('const x = 1;', 'const y = 2;');
 
     expect(diff.hunks.length).toBeGreaterThan(0);
   });
@@ -52,10 +48,7 @@ describe('Full diff workflow', () => {
     const engine = new DiffEngine();
     engine.use(markdownPlugin({ preserveStructure: true }));
 
-    const diff = engine.diff(
-      '# Title\n\nParagraph one.',
-      '# Title\n\nParagraph two.'
-    );
+    const diff = engine.diff('# Title\n\nParagraph one.', '# Title\n\nParagraph two.');
 
     expect(diff.hunks.length).toBeGreaterThan(0);
   });

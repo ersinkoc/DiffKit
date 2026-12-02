@@ -12,10 +12,7 @@ import { InlineView } from './InlineView.js';
  * Main diff view component
  * Automatically selects the appropriate view based on the mode prop
  */
-export function DiffView({
-  mode = 'unified',
-  ...props
-}: DiffViewProps) {
+export function DiffView({ mode = 'unified', ...props }: DiffViewProps) {
   switch (mode) {
     case 'split':
       return <SplitView {...props} />;

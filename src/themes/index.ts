@@ -4,12 +4,7 @@
 
 export * from './types.js';
 export { createTheme, validateTheme, cloneTheme } from './create-theme.js';
-export {
-  generateCSSVars,
-  cssVarsToString,
-  applyCSSVars,
-  generateStylesheet,
-} from './css-vars.js';
+export { generateCSSVars, cssVarsToString, applyCSSVars, generateStylesheet } from './css-vars.js';
 
 export {
   githubDark,

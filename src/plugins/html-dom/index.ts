@@ -13,11 +13,7 @@ export { diffDOM, nodesEqual, findMatchingNode } from './dom-differ.js';
  * Create HTML DOM plugin
  */
 export function htmlDomPlugin(options: HTMLDOMPluginOptions = {}): DiffPlugin {
-  const {
-    ignoreAttributes = [],
-    ignoreComments = false,
-    preserveWhitespace = false,
-  } = options;
+  const { ignoreAttributes = [], ignoreComments = false, preserveWhitespace = false } = options;
 
   return {
     name: 'html-dom',

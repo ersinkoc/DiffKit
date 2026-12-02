@@ -2,7 +2,6 @@
  * Markdown plugin tests
  */
 
-
 import {
   markdownPlugin,
   parseMarkdown,

@@ -62,7 +62,10 @@ export function computeLCS<T>(
  * Find all unique lines that appear exactly once in both sequences
  * Used by Patience algorithm
  */
-export function findUniqueLines(oldLines: string[], newLines: string[]): Map<string, { oldIndex: number; newIndex: number }> {
+export function findUniqueLines(
+  oldLines: string[],
+  newLines: string[]
+): Map<string, { oldIndex: number; newIndex: number }> {
   const oldCounts = new Map<string, { count: number; index: number }>();
   const newCounts = new Map<string, { count: number; index: number }>();
 

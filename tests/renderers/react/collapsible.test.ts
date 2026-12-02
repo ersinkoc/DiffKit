@@ -68,7 +68,7 @@ describe('Collapsible hunks logic', () => {
       });
 
       expect(collapsedState.get(0)).toBe(false); // 10 < 50
-      expect(collapsedState.get(1)).toBe(true);  // 100 > 50
+      expect(collapsedState.get(1)).toBe(true); // 100 > 50
     });
 
     it('should respect custom autoCollapseThreshold', () => {
@@ -82,7 +82,7 @@ describe('Collapsible hunks logic', () => {
       });
 
       expect(collapsedState.get(0)).toBe(false); // 15 < 20
-      expect(collapsedState.get(1)).toBe(true);  // 25 > 20
+      expect(collapsedState.get(1)).toBe(true); // 25 > 20
     });
   });
 

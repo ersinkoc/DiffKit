@@ -2,7 +2,6 @@
  * Tests for HTML renderer utilities
  */
 
-
 import {
   escapeHtml,
   unescapeHtml,
@@ -86,9 +85,7 @@ describe('createElement', () => {
   });
 
   it('should escape attribute values', () => {
-    expect(createElement('div', { title: '<script>' })).toBe(
-      '<div title="&lt;script&gt;"></div>'
-    );
+    expect(createElement('div', { title: '<script>' })).toBe('<div title="&lt;script&gt;"></div>');
   });
 });
 
@@ -102,9 +99,7 @@ describe('div', () => {
   });
 
   it('should create div with additional attributes', () => {
-    expect(div('item', 'Text', { id: 'main' })).toBe(
-      '<div class="item" id="main">Text</div>'
-    );
+    expect(div('item', 'Text', { id: 'main' })).toBe('<div class="item" id="main">Text</div>');
   });
 });
 
@@ -144,9 +139,7 @@ describe('classNames', () => {
 
 describe('inlineStyles', () => {
   it('should create style string from object', () => {
-    expect(inlineStyles({ color: 'red', fontSize: '14px' })).toBe(
-      'color: red; font-size: 14px'
-    );
+    expect(inlineStyles({ color: 'red', fontSize: '14px' })).toBe('color: red; font-size: 14px');
   });
 
   it('should convert camelCase to kebab-case', () => {

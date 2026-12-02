@@ -56,7 +56,11 @@ function buildLinePairs(changes: Change[]): SplitLinePair[] {
 
       pairs.push({
         left: { type: 'normal', content: change.content, lineNumber: change.oldLineNumber },
-        right: { type: 'normal', content: change.newContent ?? change.content, lineNumber: change.newLineNumber },
+        right: {
+          type: 'normal',
+          content: change.newContent ?? change.content,
+          lineNumber: change.newLineNumber,
+        },
       });
     } else if (change.type === 'delete') {
       deletions.push(change);

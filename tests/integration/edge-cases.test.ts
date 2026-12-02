@@ -2,7 +2,6 @@
  * Edge cases integration tests
  */
 
-
 import { createDiff } from '../../src/index.js';
 
 describe('Whitespace handling', () => {
@@ -202,8 +201,14 @@ describe('Algorithm-specific edge cases', () => {
 describe('Performance edge cases', () => {
   it('should handle pathological Myers case', () => {
     // Alternating pattern that creates many diagonals
-    const old = Array(100).fill('a').map((_, i) => i % 2 === 0 ? 'a' : 'b').join('\n');
-    const newContent = Array(100).fill('b').map((_, i) => i % 2 === 0 ? 'b' : 'a').join('\n');
+    const old = Array(100)
+      .fill('a')
+      .map((_, i) => (i % 2 === 0 ? 'a' : 'b'))
+      .join('\n');
+    const newContent = Array(100)
+      .fill('b')
+      .map((_, i) => (i % 2 === 0 ? 'b' : 'a'))
+      .join('\n');
 
     const start = Date.now();
     const diff = createDiff(old, newContent);

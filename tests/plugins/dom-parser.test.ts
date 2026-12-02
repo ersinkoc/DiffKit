@@ -2,12 +2,7 @@
  * Tests for DOM parser
  */
 
-
-import {
-  parseHTML,
-  serializeHTML,
-  getTextContent,
-} from '../../src/plugins/html-dom/dom-parser.js';
+import { parseHTML, serializeHTML, getTextContent } from '../../src/plugins/html-dom/dom-parser.js';
 
 describe('parseHTML', () => {
   it('should parse simple element', () => {
@@ -146,8 +141,20 @@ describe('parseHTML', () => {
 
   it('should parse all void elements', () => {
     const voidElements = [
-      'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
-      'link', 'meta', 'param', 'source', 'track', 'wbr',
+      'area',
+      'base',
+      'br',
+      'col',
+      'embed',
+      'hr',
+      'img',
+      'input',
+      'link',
+      'meta',
+      'param',
+      'source',
+      'track',
+      'wbr',
     ];
 
     for (const tag of voidElements) {
@@ -166,9 +173,7 @@ describe('parseHTML', () => {
 
 describe('serializeHTML', () => {
   it('should serialize simple element', () => {
-    const html = serializeHTML([
-      { type: 'element', tagName: 'div', attributes: {}, children: [] },
-    ]);
+    const html = serializeHTML([{ type: 'element', tagName: 'div', attributes: {}, children: [] }]);
 
     expect(html).toBe('<div></div>');
   });
@@ -213,9 +218,7 @@ describe('serializeHTML', () => {
   });
 
   it('should serialize void elements without closing tag', () => {
-    const html = serializeHTML([
-      { type: 'element', tagName: 'br', attributes: {}, children: [] },
-    ]);
+    const html = serializeHTML([{ type: 'element', tagName: 'br', attributes: {}, children: [] }]);
 
     expect(html).toBe('<br>');
   });
@@ -260,17 +263,13 @@ describe('serializeHTML', () => {
   });
 
   it('should handle undefined children', () => {
-    const html = serializeHTML([
-      { type: 'element', tagName: 'div', attributes: {} },
-    ]);
+    const html = serializeHTML([{ type: 'element', tagName: 'div', attributes: {} }]);
 
     expect(html).toBe('<div></div>');
   });
 
   it('should handle undefined attributes', () => {
-    const html = serializeHTML([
-      { type: 'element', tagName: 'div', children: [] },
-    ]);
+    const html = serializeHTML([{ type: 'element', tagName: 'div', children: [] }]);
 
     expect(html).toBe('<div></div>');
   });

@@ -23,7 +23,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 // Quick start
 const diff = createDiff('Hello World', 'Hello DiffKit');
-assert.deepEqual(diff.stats, { additions: 1, deletions: 1, changes: 2, oldLineCount: 1, newLineCount: 1 });
+assert.deepEqual(diff.stats, {
+  additions: 1,
+  deletions: 1,
+  changes: 2,
+  oldLineCount: 1,
+  newLineCount: 1,
+});
 assert.equal(
   diff.toUnifiedString(),
   '--- a\n+++ b\n@@ -1 +1 @@\n-Hello World\n\\ No newline at end of file\n+Hello DiffKit\n\\ No newline at end of file\n'
@@ -32,7 +38,11 @@ assert.match(diff.toHTML(), /diffkit-unified/);
 assert.match(diff.toHTML({ mode: 'split' }), /diffkit-split/);
 
 // Patches round-trip exactly
-for (const [a, b] of [['a\r\nb\r\n', 'a\nb\n'], ['x\n', 'x'], ['', 'new\n']]) {
+for (const [a, b] of [
+  ['a\r\nb\r\n', 'a\nb\n'],
+  ['x\n', 'x'],
+  ['', 'new\n'],
+]) {
   assert.equal(applyDiff(a, parseUnifiedDiffFull(createDiff(a, b).toUnifiedString())), b);
 }
 
@@ -49,26 +59,47 @@ assert.ok(engine.diff(oldCode, newCode).hunks[0].changes.some((c) => c.segments)
 
 // Renderers
 for (const mode of ['unified', 'split', 'inline']) {
-  const renderer = new HTMLRenderer({ mode, theme: 'github-light', lineNumbers: true, wrapLines: true });
+  const renderer = new HTMLRenderer({
+    mode,
+    theme: 'github-light',
+    lineNumbers: true,
+    wrapLines: true,
+  });
   assert.match(renderer.render(result), new RegExp(`diffkit-${mode}`));
   assert.match(renderer.renderWithWordDiff(result), /diffkit-diff/);
 }
-assert.ok(!new HTMLRenderer().render(createDiff('<img src=x onerror=alert(1)>', 'x')).includes('<img'));
+assert.ok(
+  !new HTMLRenderer().render(createDiff('<img src=x onerror=alert(1)>', 'x')).includes('<img')
+);
 
 // Plugins
 new DiffEngine().use(htmlDomPlugin({ ignoreComments: true })).diff('<p>a</p>', '<p>b</p>');
-new DiffEngine().use(htmlTextPlugin({ stripTags: true, decodeEntities: true })).diff('<p>a &amp; b</p>', '<p>a</p>');
+new DiffEngine()
+  .use(htmlTextPlugin({ stripTags: true, decodeEntities: true }))
+  .diff('<p>a &amp; b</p>', '<p>a</p>');
 new DiffEngine().use(markdownPlugin({ preserveStructure: true })).diff('# A\r\n', '# B\r\n');
 
 // Themes
-const custom = createTheme({ name: 'my-theme', extends: 'github-dark', colors: { background: '#1a1a1a' } });
+const custom = createTheme({
+  name: 'my-theme',
+  extends: 'github-dark',
+  colors: { background: '#1a1a1a' },
+});
 assert.equal(custom.colors.background, '#1a1a1a');
 assert.match(cssVarsToString(generateCSSVars(custom)), /--diffkit-bg: #1a1a1a/);
-assert.equal(getTheme('github-dark'), themesEntry.githubDark, 'root and ./themes share one module instance');
+assert.equal(
+  getTheme('github-dark'),
+  themesEntry.githubDark,
+  'root and ./themes share one module instance'
+);
 
 // React
 const html = renderToStaticMarkup(
-  createElement(ThemeProvider, { theme: 'github-dark' }, createElement(DiffView, { old: 'a\n', new: 'b\n', mode: 'split', lineNumbers: true }))
+  createElement(
+    ThemeProvider,
+    { theme: 'github-dark' },
+    createElement(DiffView, { old: 'a\n', new: 'b\n', mode: 'split', lineNumbers: true })
+  )
 );
 assert.match(html, /diffkit-split/);
 

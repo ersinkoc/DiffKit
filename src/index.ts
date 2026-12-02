@@ -47,7 +47,14 @@ export {
 } from './core/algorithms/index.js';
 
 // Parser
-export { parse, splitLines, normalizeContent, getLines, getUnits, joinUnits } from './core/parser.js';
+export {
+  parse,
+  splitLines,
+  normalizeContent,
+  getLines,
+  getUnits,
+  joinUnits,
+} from './core/parser.js';
 
 // Hunk utilities
 export {
@@ -136,11 +143,4 @@ export {
 } from './plugins/index.js';
 
 // Utilities
-export {
-  hash,
-  hashToHex,
-  escapeHtml,
-  unescapeHtml,
-  deepMerge,
-  deepClone,
-} from './utils/index.js';
+export { hash, hashToHex, escapeHtml, unescapeHtml, deepMerge, deepClone } from './utils/index.js';

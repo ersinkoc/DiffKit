@@ -32,7 +32,8 @@ const patterns: TokenPattern[] = [
   // Numbers with units
   {
     type: 'number',
-    pattern: /\b\d+\.?\d*(?:px|em|rem|vh|vw|vmin|vmax|ch|ex|%|deg|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx)?\b/,
+    pattern:
+      /\b\d+\.?\d*(?:px|em|rem|vh|vw|vmin|vmax|ch|ex|%|deg|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx)?\b/,
   },
 
   // Functions
@@ -50,7 +51,10 @@ const patterns: TokenPattern[] = [
   },
 
   // Pseudo-elements
-  { type: 'keyword', pattern: /::(?:before|after|first-line|first-letter|selection|placeholder|marker|backdrop)\b/ },
+  {
+    type: 'keyword',
+    pattern: /::(?:before|after|first-line|first-letter|selection|placeholder|marker|backdrop)\b/,
+  },
 
   // Properties
   { type: 'property', pattern: /\b[a-z-]+(?=\s*:)/ },
@@ -60,7 +64,11 @@ const patterns: TokenPattern[] = [
   { type: 'variable', pattern: /#[a-zA-Z_-][a-zA-Z0-9_-]*/ },
 
   // Element selectors
-  { type: 'tag', pattern: /\b(?:html|body|div|span|a|p|h[1-6]|ul|ol|li|table|tr|td|th|form|input|button|label|img|video|audio|canvas|svg|section|article|header|footer|nav|main|aside)\b/ },
+  {
+    type: 'tag',
+    pattern:
+      /\b(?:html|body|div|span|a|p|h[1-6]|ul|ol|li|table|tr|td|th|form|input|button|label|img|video|audio|canvas|svg|section|article|header|footer|nav|main|aside)\b/,
+  },
 
   // Operators
   { type: 'operator', pattern: /[>+~*]/ },

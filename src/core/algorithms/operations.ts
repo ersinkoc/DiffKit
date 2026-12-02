@@ -15,7 +15,12 @@ export function mergeOperations(operations: DiffOperation[]): DiffOperation[] {
 
   for (const op of operations) {
     const last = merged[merged.length - 1];
-    if (last && op.type === last.type && op.oldStart === last.oldEnd && op.newStart === last.newEnd) {
+    if (
+      last &&
+      op.type === last.type &&
+      op.oldStart === last.oldEnd &&
+      op.newStart === last.newEnd
+    ) {
       if (owned !== last) {
         owned = { ...last, lines: last.lines.slice() };
         merged[merged.length - 1] = owned;

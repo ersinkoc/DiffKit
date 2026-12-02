@@ -86,10 +86,26 @@ export function generateHunks(
         oldPos++;
         newPos++;
       } else if (op.type === 'delete') {
-        entries.push({ type: 'delete', content: oldLines[oldPos] ?? fallback, oldIndex: oldPos, newIndex: -1, oldBefore: oldPos, newBefore: newPos, ignorable });
+        entries.push({
+          type: 'delete',
+          content: oldLines[oldPos] ?? fallback,
+          oldIndex: oldPos,
+          newIndex: -1,
+          oldBefore: oldPos,
+          newBefore: newPos,
+          ignorable,
+        });
         oldPos++;
       } else {
-        entries.push({ type: 'add', content: newLines[newPos] ?? fallback, oldIndex: -1, newIndex: newPos, oldBefore: oldPos, newBefore: newPos, ignorable });
+        entries.push({
+          type: 'add',
+          content: newLines[newPos] ?? fallback,
+          oldIndex: -1,
+          newIndex: newPos,
+          oldBefore: oldPos,
+          newBefore: newPos,
+          ignorable,
+        });
         newPos++;
       }
     }
@@ -125,7 +141,12 @@ export function generateHunks(
 /**
  * Build a single hunk from the line entries [from, to]
  */
-function buildHunk(entries: LineEntry[], from: number, to: number, options: GenerateHunksOptions): Hunk {
+function buildHunk(
+  entries: LineEntry[],
+  from: number,
+  to: number,
+  options: GenerateHunksOptions
+): Hunk {
   const oldBefore = entries[from]!.oldBefore;
   const newBefore = entries[from]!.newBefore;
 
@@ -201,13 +222,12 @@ export function hunksToUnifiedString(
     return '';
   }
 
-  const lines: string[] = [
-    `--- ${oldFileName}`,
-    `+++ ${newFileName}`,
-  ];
+  const lines: string[] = [`--- ${oldFileName}`, `+++ ${newFileName}`];
 
   for (const hunk of hunks) {
-    lines.push(hunk.header || formatHunkHeader(hunk.oldStart, hunk.oldLines, hunk.newStart, hunk.newLines));
+    lines.push(
+      hunk.header || formatHunkHeader(hunk.oldStart, hunk.oldLines, hunk.newStart, hunk.newLines)
+    );
 
     for (const change of hunk.changes) {
       const prefix = change.type === 'add' ? '+' : change.type === 'delete' ? '-' : ' ';

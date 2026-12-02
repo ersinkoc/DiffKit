@@ -2,7 +2,6 @@
  * Histogram algorithm tests
  */
 
-
 import { histogramAlgorithm } from '../../../src/core/algorithms/histogram.js';
 
 describe('histogramAlgorithm', () => {
@@ -42,20 +41,8 @@ describe('histogramAlgorithm', () => {
 
   it('should prefer low-occurrence lines as split points', () => {
     // 'unique' appears once, should be used as anchor
-    const old = [
-      'common',
-      'common',
-      'unique',
-      'common',
-      'common',
-    ];
-    const newLines = [
-      'common',
-      'changed',
-      'unique',
-      'changed',
-      'common',
-    ];
+    const old = ['common', 'common', 'unique', 'common', 'common'];
+    const newLines = ['common', 'changed', 'unique', 'changed', 'common'];
 
     const result = histogramAlgorithm.diff(old, newLines);
 

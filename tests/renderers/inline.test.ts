@@ -2,13 +2,13 @@
  * Tests for inline HTML renderer
  */
 
-
 import { renderInline, renderInlineCharDiff } from '../../src/renderers/html/inline.js';
 import type { DiffResult } from '../../src/core/types.js';
 
-
 /** Complete a partial mock into a DiffResult (methods are not used by the renderers) */
-function mockResult(partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' | 'newContent'>): DiffResult {
+function mockResult(
+  partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' | 'newContent'>
+): DiffResult {
   return {
     ...partial,
     options: {},
@@ -19,21 +19,22 @@ function mockResult(partial: Pick<DiffResult, 'hunks' | 'stats' | 'oldContent' |
 }
 
 describe('renderInline', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
-    hunks: [
-      {
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        header: '@@ -1,1 +1,1 @@',
-        changes,
-      },
-    ],
-    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
-    oldContent: '',
-    newContent: '',
-  });
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult =>
+    mockResult({
+      hunks: [
+        {
+          oldStart: 1,
+          oldLines: 1,
+          newStart: 1,
+          newLines: 1,
+          header: '@@ -1,1 +1,1 @@',
+          changes,
+        },
+      ],
+      stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
+      oldContent: '',
+      newContent: '',
+    });
 
   it('should render normal lines', () => {
     const result = createDiffResult([
@@ -60,9 +61,7 @@ describe('renderInline', () => {
   });
 
   it('should render added lines', () => {
-    const result = createDiffResult([
-      { type: 'add', content: 'added line', newLineNumber: 1 },
-    ]);
+    const result = createDiffResult([{ type: 'add', content: 'added line', newLineNumber: 1 }]);
 
     const html = renderInline(result);
 
@@ -86,7 +85,12 @@ describe('renderInline', () => {
 
   it('should escape HTML in content', () => {
     const result = createDiffResult([
-      { type: 'normal', content: '<script>alert("xss")</script>', oldLineNumber: 1, newLineNumber: 1 },
+      {
+        type: 'normal',
+        content: '<script>alert("xss")</script>',
+        oldLineNumber: 1,
+        newLineNumber: 1,
+      },
     ]);
 
     const html = renderInline(result);
@@ -153,21 +157,22 @@ describe('renderInline', () => {
 });
 
 describe('renderInlineCharDiff', () => {
-  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult => mockResult({
-    hunks: [
-      {
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        header: '@@ -1,1 +1,1 @@',
-        changes,
-      },
-    ],
-    stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
-    oldContent: '',
-    newContent: '',
-  });
+  const createDiffResult = (changes: DiffResult['hunks'][0]['changes']): DiffResult =>
+    mockResult({
+      hunks: [
+        {
+          oldStart: 1,
+          oldLines: 1,
+          newStart: 1,
+          newLines: 1,
+          header: '@@ -1,1 +1,1 @@',
+          changes,
+        },
+      ],
+      stats: { additions: 0, deletions: 0, changes: 0, oldLineCount: 0, newLineCount: 0 },
+      oldContent: '',
+      newContent: '',
+    });
 
   it('should render character-level diff for modifications', () => {
     const result = createDiffResult([
@@ -193,9 +198,7 @@ describe('renderInlineCharDiff', () => {
   });
 
   it('should render standalone deletions', () => {
-    const result = createDiffResult([
-      { type: 'delete', content: 'removed', oldLineNumber: 1 },
-    ]);
+    const result = createDiffResult([{ type: 'delete', content: 'removed', oldLineNumber: 1 }]);
 
     const html = renderInlineCharDiff(result);
 
@@ -205,9 +208,7 @@ describe('renderInlineCharDiff', () => {
   });
 
   it('should render standalone additions', () => {
-    const result = createDiffResult([
-      { type: 'add', content: 'added', newLineNumber: 1 },
-    ]);
+    const result = createDiffResult([{ type: 'add', content: 'added', newLineNumber: 1 }]);
 
     const html = renderInlineCharDiff(result);
 
@@ -217,9 +218,7 @@ describe('renderInlineCharDiff', () => {
   });
 
   it('should handle missing line numbers', () => {
-    const result = createDiffResult([
-      { type: 'normal', content: 'line' },
-    ]);
+    const result = createDiffResult([{ type: 'normal', content: 'line' }]);
 
     const html = renderInlineCharDiff(result);
 

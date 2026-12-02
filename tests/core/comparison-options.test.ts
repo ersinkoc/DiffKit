@@ -159,10 +159,7 @@ describe('DiffEngine comparison options', () => {
         ignoreWhitespace: true,
         ignoreBlankLines: true,
       });
-      const result = engine.diff(
-        'HELLO WORLD\n\nFOO BAR',
-        'hello world\nfoo bar'
-      );
+      const result = engine.diff('HELLO WORLD\n\nFOO BAR', 'hello world\nfoo bar');
 
       expect(result.stats.changes).toBe(0);
     });

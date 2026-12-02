@@ -2,9 +2,7 @@
  * Tests for VirtualizedList component
  */
 
-import {
-  type VirtualizedDiffLine,
-} from '../../../src/renderers/react/VirtualizedList.js';
+import { type VirtualizedDiffLine } from '../../../src/renderers/react/VirtualizedList.js';
 
 // Since we can't test React components directly without a DOM,
 // we test the utility functions and hooks logic
@@ -53,7 +51,9 @@ describe('useFlattenedDiffLines', () => {
     const hunks = [
       {
         header: '@@ -1,1 +1,1 @@',
-        changes: [{ type: 'normal' as const, content: 'line1', oldLineNumber: 1, newLineNumber: 1 }],
+        changes: [
+          { type: 'normal' as const, content: 'line1', oldLineNumber: 1, newLineNumber: 1 },
+        ],
       },
     ];
 
@@ -88,7 +88,9 @@ describe('useFlattenedDiffLines', () => {
     const hunks = [
       {
         header: '@@ -1,1 +1,1 @@',
-        changes: [{ type: 'normal' as const, content: 'line1', oldLineNumber: 1, newLineNumber: 1 }],
+        changes: [
+          { type: 'normal' as const, content: 'line1', oldLineNumber: 1, newLineNumber: 1 },
+        ],
       },
       {
         header: '@@ -10,1 +10,1 @@',

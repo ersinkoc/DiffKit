@@ -11,7 +11,11 @@ const patterns: TokenPattern[] = [
   { type: 'comment', pattern: /\/\*[\s\S]*?\*\// },
 
   // Preprocessor
-  { type: 'preprocessor', pattern: /#\s*(?:include|define|undef|ifdef|ifndef|if|elif|else|endif|error|pragma|warning|line)\b.*$/ },
+  {
+    type: 'preprocessor',
+    pattern:
+      /#\s*(?:include|define|undef|ifdef|ifndef|if|elif|else|endif|error|pragma|warning|line)\b.*$/,
+  },
 
   // Strings
   { type: 'string', pattern: /"(?:[^"\\]|\\.)*"/ },
@@ -51,7 +55,8 @@ const patterns: TokenPattern[] = [
   // STL common types
   {
     type: 'className',
-    pattern: /\b(?:string|wstring|vector|list|map|set|unordered_map|unordered_set|array|deque|queue|stack|pair|tuple|optional|variant|any|shared_ptr|unique_ptr|weak_ptr)\b/,
+    pattern:
+      /\b(?:string|wstring|vector|list|map|set|unordered_map|unordered_set|array|deque|queue|stack|pair|tuple|optional|variant|any|shared_ptr|unique_ptr|weak_ptr)\b/,
   },
 
   // Type names (capitalized or with _t suffix)

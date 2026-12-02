@@ -2,7 +2,6 @@
  * Tests for escape utilities
  */
 
-
 import {
   escapeHtml,
   unescapeHtml,
@@ -130,9 +129,7 @@ describe('escapeRegExp', () => {
   });
 
   it('should escape all special characters', () => {
-    expect(escapeRegExp('.*+?^${}()|[]\\')).toBe(
-      '\\.\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\'
-    );
+    expect(escapeRegExp('.*+?^${}()|[]\\')).toBe('\\.\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\');
   });
 });
 

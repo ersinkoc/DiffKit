@@ -140,10 +140,11 @@
     "lint": "eslint src tests --max-warnings=0",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "format": "prettier --write .",
-    "check": "npm run lint && npm run typecheck && npm run test:coverage",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
     "prepublishOnly": "npm run check && npm run build && npm run test:package",
     "website:dev": "cd website && npm run dev",
-    "website:build": "cd website && npm run build"
+    "website:build": "cd website && npm run build",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=18"

@@ -51,15 +51,8 @@ export interface CollapsibleResult {
 /**
  * Hook for managing collapsible hunks
  */
-export function useCollapsible(
-  hunks: Hunk[],
-  options: CollapsibleOptions = {}
-): CollapsibleResult {
-  const {
-    defaultState = 'expanded',
-    autoCollapseThreshold = 50,
-    onChange,
-  } = options;
+export function useCollapsible(hunks: Hunk[], options: CollapsibleOptions = {}): CollapsibleResult {
+  const { defaultState = 'expanded', autoCollapseThreshold = 50, onChange } = options;
 
   // Calculate initial state based on options
   const initialState = useMemo(() => {
@@ -207,9 +200,7 @@ export interface HunkCollapseResult {
 /**
  * Simple hook for managing a single hunk's collapse state
  */
-export function useHunkCollapse(
-  options: HunkCollapseOptions = {}
-): HunkCollapseResult {
+export function useHunkCollapse(options: HunkCollapseOptions = {}): HunkCollapseResult {
   const { initialCollapsed = false, onChange } = options;
   const [isCollapsed, setIsCollapsed] = useState(initialCollapsed);
 

@@ -22,7 +22,12 @@ function prng(seed: number): () => number {
 const WORDS = ['a', 'b', 'foo', 'Bar', '<x>', '&', '"q"', "it's", '😀', '😁', 'é', '  ', '\t'];
 
 const unescape = (s: string): string =>
-  s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&');
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&amp;/g, '&');
 
 type Run = { text: string; type: string };
 
@@ -41,7 +46,11 @@ function merge(runs: Run[]): Run[] {
 function parseRuns(html: string, classes: Record<string, string>): Run[] {
   const runs: Run[] = [];
   for (const m of html.matchAll(/<(del|ins|span) class="([^"]+)">(.*?)<\/\1>|([^<]+)/g)) {
-    runs.push(m[4] !== undefined ? { type: 'equal', text: unescape(m[4]) } : { type: classes[m[2]!]!, text: unescape(m[3]!) });
+    runs.push(
+      m[4] !== undefined
+        ? { type: 'equal', text: unescape(m[4]) }
+        : { type: classes[m[2]!]!, text: unescape(m[3]!) }
+    );
   }
   return merge(runs);
 }
@@ -54,7 +63,8 @@ describe('HTML view highlights match the core word diff (property)', () => {
     const line = (): string => {
       const n = 1 + Math.floor(rand() * 6);
       let s = '';
-      for (let i = 0; i < n; i++) s += WORDS[Math.floor(rand() * WORDS.length)]! + (rand() < 0.7 ? ' ' : '');
+      for (let i = 0; i < n; i++)
+        s += WORDS[Math.floor(rand() * WORDS.length)]! + (rand() < 0.7 ? ' ' : '');
       return s.trim() || 'z';
     };
 
@@ -72,17 +82,31 @@ describe('HTML view highlights match the core word diff (property)', () => {
       }
 
       const split = createHTMLRenderer({ mode: 'split' }).renderWithWordDiff(result);
-      const left = contentOf(split, /diffkit-left diffkit-delete"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">(.*?)<\/div><\/div>/);
-      const right = contentOf(split, /diffkit-right diffkit-add"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">(.*?)<\/div><\/div>/);
-      expect(parseRuns(left, { 'diffkit-highlight-delete': 'delete' })).toEqual(merge(expected.oldSegments));
-      expect(parseRuns(right, { 'diffkit-highlight-add': 'insert' })).toEqual(merge(expected.newSegments));
+      const left = contentOf(
+        split,
+        /diffkit-left diffkit-delete"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">(.*?)<\/div><\/div>/
+      );
+      const right = contentOf(
+        split,
+        /diffkit-right diffkit-add"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">(.*?)<\/div><\/div>/
+      );
+      expect(parseRuns(left, { 'diffkit-highlight-delete': 'delete' })).toEqual(
+        merge(expected.oldSegments)
+      );
+      expect(parseRuns(right, { 'diffkit-highlight-add': 'insert' })).toEqual(
+        merge(expected.newSegments)
+      );
 
       // Inline views show one line: its old reading (unchanged + deleted) and
       // new reading (unchanged + inserted) must match the two segment lists
       const renderer = createHTMLRenderer({ mode: 'inline' });
-      const inline = granularity === 'char' ? renderer.renderWithWordDiff(result) : renderer.render(result);
+      const inline =
+        granularity === 'char' ? renderer.renderWithWordDiff(result) : renderer.render(result);
       const runs = parseRuns(
-        contentOf(inline, /diffkit-modified">.*?<div class="diffkit-content[^"]*">(.*?)<\/div><\/div>/),
+        contentOf(
+          inline,
+          /diffkit-modified">.*?<div class="diffkit-content[^"]*">(.*?)<\/div><\/div>/
+        ),
         { 'diffkit-deleted': 'delete', 'diffkit-added': 'insert' }
       );
       const asRuns = (segments: DiffSegment[]): Run[] => merge(segments);

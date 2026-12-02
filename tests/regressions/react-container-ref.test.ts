@@ -7,7 +7,10 @@
 import { describe, it, expect } from 'vitest';
 import { createElement, type ComponentProps } from 'react';
 import { renderToString } from 'react-dom/server';
-import { useKeyboardNavigation, type KeyboardNavigationResult } from '../../src/renderers/react/index.js';
+import {
+  useKeyboardNavigation,
+  type KeyboardNavigationResult,
+} from '../../src/renderers/react/index.js';
 
 describe('useKeyboardNavigation containerRef', () => {
   it('can be passed as the ref of a div', () => {

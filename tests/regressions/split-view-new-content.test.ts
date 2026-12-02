@@ -20,7 +20,9 @@ describe('SplitView', () => {
   it('renders newContent of unchanged lines in the right column', () => {
     const html = renderToStaticMarkup(createElement(SplitView, { old: '', new: '' }));
     const content = (side: string): string =>
-      new RegExp(`diffkit-${side} diffkit-normal".*?<div class="diffkit-content">([^<]*)</div>`).exec(html)![1]!;
+      new RegExp(
+        `diffkit-${side} diffkit-normal".*?<div class="diffkit-content">([^<]*)</div>`
+      ).exec(html)![1]!;
     expect(content('left')).toBe('    a');
     expect(content('right')).toBe('a');
   });

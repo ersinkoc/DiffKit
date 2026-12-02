@@ -72,11 +72,7 @@ export function escapeShell(str: string): string {
  * Convert special characters to their escaped form for display
  */
 export function escapeForDisplay(str: string): string {
-  return str
-    .replace(/\t/g, '→')
-    .replace(/\r/g, '↵')
-    .replace(/\n/g, '↲')
-    .replace(/ /g, '·');
+  return str.replace(/\t/g, '→').replace(/\r/g, '↵').replace(/\n/g, '↲').replace(/ /g, '·');
 }
 
 /**

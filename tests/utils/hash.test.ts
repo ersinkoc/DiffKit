@@ -2,7 +2,6 @@
  * Tests for hash utilities
  */
 
-
 import {
   hash,
   hashToHex,
