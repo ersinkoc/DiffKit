@@ -5,7 +5,7 @@
  * to highlight exactly what changed within a line.
  */
 
-import { myersAlgorithm, myersDiffWithinBudget } from './algorithms/myers.js';
+import { myersDiffWithinBudget, type Budget } from './algorithms/myers.js';
 
 /**
  * A segment of text with change information
@@ -110,33 +110,6 @@ function tokenKey(token: string, options: Required<WordDiffOptions>): string {
   }
 
   return key;
-}
-
-/**
- * Compute Longest Common Subsequence for tokens.
- * Uses the linear-space Myers algorithm (the previous dynamic-programming
- * table needed O(m * n) memory and ran out of memory on long lines).
- */
-function computeTokenLCS(
-  oldTokens: string[],
-  newTokens: string[],
-  options: Required<WordDiffOptions>
-): Array<{ oldIdx: number; newIdx: number }> {
-  const ops = myersAlgorithm.diff(
-    oldTokens.map((t) => tokenKey(t, options)),
-    newTokens.map((t) => tokenKey(t, options))
-  );
-
-  const lcs: Array<{ oldIdx: number; newIdx: number }> = [];
-  for (const op of ops) {
-    if (op.type === 'equal') {
-      for (let k = 0; k < op.oldEnd - op.oldStart; k++) {
-        lcs.push({ oldIdx: op.oldStart + k, newIdx: op.newStart + k });
-      }
-    }
-  }
-
-  return lcs;
 }
 
 /**
@@ -304,20 +277,43 @@ export interface LinePair {
 }
 
 /**
- * Calculate similarity between two strings (0-1)
+ * Search work allowed for scoring all line pairs of one {@link findLinePairs}
+ * call. Lines made of a few words repeated many times make each exact score
+ * O(N * D); once the budget is spent the cheaper estimate below is used.
  */
-function calculateLineSimilarity(a: string, b: string): number {
+const MAX_SIMILARITY_WORK = 2_000_000;
+
+/**
+ * Similarity between two tokenized lines (0-1): the characters of a longest
+ * common word subsequence over the longer line's length. When `budget` is
+ * spent, the words both lines share regardless of order are counted instead
+ * (an upper bound of the exact score).
+ */
+function calculateLineSimilarity(a: string, aTokens: string[], b: string, bTokens: string[], budget: Budget): number {
   if (a === b) return 1;
   if (a.length === 0 || b.length === 0) return 0;
 
-  // Use a simple ratio based on LCS length
-  const aTokens = tokenizeWords(a);
-  const lcs = computeTokenLCS(aTokens, tokenizeWords(b), defaultOptions);
+  let common = 0;
+  const ops = budget.left > 0 ? myersDiffWithinBudget(aTokens, bTokens, budget) : null;
+  if (ops) {
+    for (const op of ops) {
+      if (op.type === 'equal') {
+        for (const token of op.lines) common += token.length;
+      }
+    }
+  } else {
+    const counts = new Map<string, number>();
+    for (const token of aTokens) counts.set(token, (counts.get(token) ?? 0) + 1);
+    for (const token of bTokens) {
+      const count = counts.get(token);
+      if (count) {
+        counts.set(token, count - 1);
+        common += token.length;
+      }
+    }
+  }
 
-  const maxLen = Math.max(a.length, b.length);
-  const lcsLen = lcs.reduce((sum, match) => sum + (aTokens[match.oldIdx]?.length ?? 0), 0);
-
-  return lcsLen / maxLen;
+  return common / Math.max(a.length, b.length);
 }
 
 /**
@@ -332,12 +328,21 @@ export function findLinePairs(
   const usedDeleted = new Set<number>();
   const usedAdded = new Set<number>();
 
-  // Calculate all similarities
+  // Calculate all similarities (each line is tokenized once)
   const similarities: Array<{ delIdx: number; addIdx: number; similarity: number }> = [];
+  const deletedTokens = deletedLines.map(tokenizeWords);
+  const addedTokens = addedLines.map(tokenizeWords);
+  const budget: Budget = { left: MAX_SIMILARITY_WORK };
 
   for (let delIdx = 0; delIdx < deletedLines.length; delIdx++) {
     for (let addIdx = 0; addIdx < addedLines.length; addIdx++) {
-      const similarity = calculateLineSimilarity(deletedLines[delIdx]!, addedLines[addIdx]!);
+      const similarity = calculateLineSimilarity(
+        deletedLines[delIdx]!,
+        deletedTokens[delIdx]!,
+        addedLines[addIdx]!,
+        addedTokens[addIdx]!,
+        budget
+      );
       if (similarity >= similarityThreshold) {
         similarities.push({ delIdx, addIdx, similarity });
       }

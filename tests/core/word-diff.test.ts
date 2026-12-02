@@ -398,6 +398,30 @@ describe('Long, heavily rewritten lines', () => {
     expect(add!.segments!.some((s) => s.type === 'equal' && s.text.includes(words[2]!))).toBe(true);
   });
 
+  it('line pairing stays fast on lines of many repeated words', () => {
+    // 30 x 30 lines of 1,000 words from {a, b}: every exact similarity score is
+    // an O(N * D) search (took seconds before the pairing had a budget)
+    const line = (): string => Array.from({ length: 1000 }, () => (rand() < 0.5 ? 'a' : 'b')).join(' ');
+    const deleted = Array.from({ length: 30 }, line);
+    const added = Array.from({ length: 30 }, line);
+    const start = performance.now();
+    const pairs = findLinePairs([...deleted, 'the quick brown fox'], [...added, 'the quick brown cat']);
+    expect(performance.now() - start).toBeLessThan(1500);
+    expect(pairs).toHaveLength(31);
+    // Once the budget is spent the estimate still pairs the obvious match
+    expect(pairs.find((p) => p.deleteIdx === 30)?.addIdx).toBe(30);
+  });
+
+  it('line pairing scores small lines exactly', () => {
+    const pairs = findLinePairs(['foo bar baz', 'x y'], ['foo qux baz', 'x y z'], 0);
+    const score = (d: number, a: number): number | undefined =>
+      pairs.find((p) => p.deleteIdx === d && p.addIdx === a)?.similarity;
+    // "foo", " ", " ", "baz" in common = 8 of 11 characters
+    expect(score(0, 0)).toBeCloseTo(8 / 11, 12);
+    // "x", " ", "y" in common = 3 of 5 characters
+    expect(score(1, 1)).toBeCloseTo(3 / 5, 12);
+  });
+
   it('gives up on the search when it exceeds its budget', () => {
     const x = Array.from({ length: 5000 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]!);
     const y = Array.from({ length: 5000 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]!);

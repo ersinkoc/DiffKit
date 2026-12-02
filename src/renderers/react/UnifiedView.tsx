@@ -21,6 +21,9 @@ export function UnifiedView({
   algorithm = 'myers',
   granularity = 'line',
   context = 3,
+  ignoreWhitespace,
+  ignoreCase,
+  trimLines,
   theme,
   onLineClick,
   onHunkClick,
@@ -31,6 +34,9 @@ export function UnifiedView({
     algorithm,
     granularity,
     context,
+    ignoreWhitespace,
+    ignoreCase,
+    trimLines,
   });
 
   const cssVars = useThemeCSSVars(theme);

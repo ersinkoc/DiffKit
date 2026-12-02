@@ -27,6 +27,9 @@ export function SplitView({
   algorithm = 'myers',
   granularity = 'line',
   context = 3,
+  ignoreWhitespace,
+  ignoreCase,
+  trimLines,
   theme,
   onLineClick,
   onHunkClick,
@@ -37,6 +40,9 @@ export function SplitView({
     algorithm,
     granularity,
     context,
+    ignoreWhitespace,
+    ignoreCase,
+    trimLines,
   });
 
   const cssVars = useThemeCSSVars(theme);

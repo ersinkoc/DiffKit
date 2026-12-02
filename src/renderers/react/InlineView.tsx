@@ -22,6 +22,9 @@ export function InlineView({
   algorithm = 'myers',
   granularity = 'line',
   context = 3,
+  ignoreWhitespace,
+  ignoreCase,
+  trimLines,
   theme,
   onLineClick,
   onHunkClick,
@@ -32,6 +35,9 @@ export function InlineView({
     algorithm,
     granularity,
     context,
+    ignoreWhitespace,
+    ignoreCase,
+    trimLines,
   });
 
   const cssVars = useThemeCSSVars(theme);

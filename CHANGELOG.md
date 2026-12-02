@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- React views (`DiffView`, `UnifiedView`, `SplitView`, `InlineView`,
+  `VirtualizedUnifiedView`) accept `ignoreWhitespace`, `ignoreCase` and `trimLines`,
+  and `useDiff`/`useDiffAsync` accept `trimLines` and the `ignoreWhitespace` modes
+  (new `UseDiffOptions` type). They were dropped before, so the React split view
+  could not show `newContent`.
+
+### Fixed
+
+- **Pairing changed lines could take seconds**: with `granularity: 'word'` or
+  `'char'` (and in `findLinePairs`), every deleted x added line pair of a block was
+  scored with an unlimited word diff. Lines made of a few words repeated many times
+  made each score slow: 20 x 20 lines of 1,000 words took about 2 s. Scoring now has
+  a shared work budget (each line is also tokenized once); past it, the score is
+  estimated from the words both lines share. Small inputs get the same scores as before.
+
+### Changed
+
+- README: unified and inline views (and `toUnifiedString()`) show the old text of
+  lines whose difference was ignored, like `diff -w`; only split views show the new text.
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed

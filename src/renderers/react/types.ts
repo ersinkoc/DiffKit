@@ -3,7 +3,16 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react';
-import type { Theme, Hunk, Change, DiffResult, AlgorithmType, GranularityType } from '../../core/types.js';
+import type {
+  Theme,
+  Hunk,
+  Change,
+  DiffResult,
+  DiffOptions,
+  AlgorithmType,
+  GranularityType,
+  WhitespaceMode,
+} from '../../core/types.js';
 
 /**
  * Common props for diff view components
@@ -33,6 +42,12 @@ export interface DiffViewProps {
   granularity?: GranularityType;
   /** Number of context lines */
   context?: number;
+  /** Ignore whitespace differences when comparing lines (see `createDiff`) */
+  ignoreWhitespace?: boolean | WhitespaceMode;
+  /** Compare lines case-insensitively */
+  ignoreCase?: boolean;
+  /** Ignore leading and trailing whitespace when comparing lines */
+  trimLines?: boolean;
 
   /** Theme name or object */
   theme?: Theme | string;
@@ -140,6 +155,16 @@ export interface ThemeContextValue {
   setTheme: (theme: Theme | string) => void;
   /** CSS variables for current theme */
   cssVars: Record<string, string>;
+}
+
+/**
+ * Options of {@link useDiff} / {@link useDiffAsync}
+ */
+export interface UseDiffOptions extends Omit<DiffOptions, 'ignoreWhitespace'> {
+  /** Ignore whitespace differences when comparing lines (see `createDiff`) */
+  ignoreWhitespace?: boolean | WhitespaceMode;
+  /** Ignore leading and trailing whitespace when comparing lines */
+  trimLines?: boolean;
 }
 
 /**

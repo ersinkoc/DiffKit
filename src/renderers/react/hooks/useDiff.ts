@@ -3,8 +3,8 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import type { DiffResult, DiffOptions } from '../../../core/types.js';
-import type { UseDiffResult } from '../types.js';
+import type { DiffResult } from '../../../core/types.js';
+import type { UseDiffOptions, UseDiffResult } from '../types.js';
 import { createDiff } from '../../../core/diff-engine.js';
 
 /**
@@ -13,7 +13,7 @@ import { createDiff } from '../../../core/diff-engine.js';
 export function useDiff(
   oldContent: string,
   newContent: string,
-  options?: DiffOptions
+  options?: UseDiffOptions
 ): UseDiffResult {
   // Memoize options to prevent unnecessary recalculations
   const memoizedOptions = useMemo(
@@ -23,6 +23,7 @@ export function useDiff(
       context: options?.context ?? 3,
       ignoreWhitespace: options?.ignoreWhitespace,
       ignoreCase: options?.ignoreCase,
+      trimLines: options?.trimLines,
     }),
     [
       options?.algorithm,
@@ -30,6 +31,7 @@ export function useDiff(
       options?.context,
       options?.ignoreWhitespace,
       options?.ignoreCase,
+      options?.trimLines,
     ]
   );
 
@@ -51,7 +53,7 @@ export function useDiff(
 export function useDiffAsync(
   oldContent: string,
   newContent: string,
-  options?: DiffOptions
+  options?: UseDiffOptions
 ): UseDiffResult {
   const [result, setResult] = useState<DiffResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,6 +100,7 @@ export function useDiffAsync(
     options?.context,
     options?.ignoreWhitespace,
     options?.ignoreCase,
+    options?.trimLines,
   ]);
 
   return { result, loading, error };

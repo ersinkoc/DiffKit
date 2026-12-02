@@ -288,7 +288,13 @@ Creates a diff result between two strings.
 Hunks always show the original lines, even when comparison ignores case or whitespace.
 An unchanged line whose old and new text differ only in what was ignored keeps the
 old text in `content` and the new text in `newContent`; split views show
-`newContent` in the new column.
+`newContent` in the new column. Unified and inline views have a single column and
+show the old text for such lines, like `diff -w` (and `toUnifiedString()` writes
+the old text as the context line, as `diff -w -u` does).
+
+The React views (`DiffView`, `UnifiedView`, `SplitView`, `InlineView`,
+`VirtualizedUnifiedView`) and `useDiff` accept `ignoreWhitespace`, `ignoreCase`
+and `trimLines` with the same meaning.
 
 **Returns:** `DiffResult` with methods:
 - `toJSON()` - Get serializable object

@@ -26,8 +26,11 @@ export const myersAlgorithm: DiffAlgorithm = {
   },
 };
 
-/** Remaining search work of a budgeted diff (see {@link myersDiffWithinBudget}) */
-interface Budget {
+/**
+ * Remaining search work of a budgeted diff (see {@link myersDiffWithinBudget})
+ * @internal
+ */
+export interface Budget {
   left: number;
 }
 
@@ -37,16 +40,17 @@ class BudgetExceeded extends Error {}
  * Myers diff that gives up once the search has examined about `maxWork`
  * diagonals in total, returning null instead of a result. Used where a
  * minimal diff is a nicety (intra-line highlighting) and must stay cheap on
- * long, heavily rewritten input.
+ * long, heavily rewritten input. A {@link Budget} object can be shared by
+ * several calls; it is decremented by the work each one does.
  * @internal
  */
 export function myersDiffWithinBudget(
   oldLines: string[],
   newLines: string[],
-  maxWork: number
+  maxWork: number | Budget
 ): DiffOperation[] | null {
   try {
-    return myersDiff(oldLines, newLines, { left: maxWork });
+    return myersDiff(oldLines, newLines, typeof maxWork === 'number' ? { left: maxWork } : maxWork);
   } catch (error) {
     if (error instanceof BudgetExceeded) return null;
     throw error;
