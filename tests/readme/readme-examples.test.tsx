@@ -322,9 +322,9 @@ describe('README examples', () => {
       wrapLines: true,
     });
     expect(renderer.render(result)).toContain('a b c');
-    // The README lists `theme: string | Theme`; the constructor's option type
-    // (HTMLRendererOptions.theme) only takes a string, setTheme() takes both.
+    // The README lists `theme: string | Theme`: the constructor and setTheme() take both.
     const light = getTheme('github-light')!;
+    expect(new HTMLRenderer({ theme: light }).render(result)).toContain(light.colors.background);
     renderer.setTheme(light);
     expect(renderer.render(result)).toContain(light.colors.background);
     expect(renderer.renderWithWordDiff(result)).toContain('x');

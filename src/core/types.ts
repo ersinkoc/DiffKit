@@ -126,7 +126,8 @@ export interface DiffJSON {
  */
 export interface HTMLRendererOptions {
   mode?: 'unified' | 'split' | 'inline';
-  theme?: string;
+  /** Theme name or a Theme object (e.g. from `createTheme()`) */
+  theme?: Theme | string;
   lineNumbers?: boolean;
   wrapLines?: boolean;
   highlightSyntax?: boolean;

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `HTMLRendererOptions.theme` (used by `new HTMLRenderer()`, `renderToHTML()` and `result.toHTML()`) is now typed `Theme | string`, as the README documents. A Theme object (for example from `createTheme()`) already worked at runtime, but passing one failed to compile (TS2322).
+
 ### Documentation
 
 - README: the Algorithms examples (`createDiff(old, new, ...)`) and the `DiffEngine` API
