@@ -19,6 +19,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lines differed only in its second UTF-16 unit (e.g. 😀 vs 😁), rendering
   replacement characters (�) around the `<del>`/`<ins>` marks. Changed characters
   are now always highlighted whole.
+- **Split view showed the old text in the new column**: with `ignoreWhitespace`,
+  `ignoreCase` or `trimLines`, a line treated as unchanged showed its old text on
+  both sides (e.g. `    a` instead of `a`). Such lines now carry the new text in
+  `Change.newContent`, which the HTML and React split views show in the new column,
+  and `reverseDiff` swaps it with `content`.
+- **Inline and split HTML views highlighted different words than the word diff**:
+  the split word view compared the n-th word of each line (so one inserted word
+  marked the rest of the line as changed) and the inline view only trimmed a
+  common start and end (so two separate edits marked the whole line). Both now use
+  the same word/char diff as `diffWords` and `Change.segments`, honouring the
+  diff's `granularity` and `ignoreCase`.
+- **Character diff of long lines could take seconds**: with `granularity: 'char'`
+  (and in `diffWords`), two long, heavily rewritten lines that still paired up
+  were diffed character by character with no limit (about 3 s for a 24k-character
+  line). The intra-line diff now has a work budget: past it, it falls back to word
+  tokens, then to marking the changed middle as one deletion and one insertion.
+
+### Removed
+
+- The unfinished semantic JSON/YAML diff module (`diffJson`, `diffYaml`, ...). It
+  was never reachable from any package entry point or documented; it only added
+  dead code to the bundle.
 
 ## [1.2.0] - 2026-12-02
 

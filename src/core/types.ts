@@ -69,6 +69,13 @@ export interface Change {
    * line on the other side. Set when `granularity` is 'word' or 'char'.
    */
   segments?: Array<{ text: string; type: 'equal' | 'insert' | 'delete' }>;
+  /**
+   * For an unchanged ('normal') line: the text of the line in the new content,
+   * when it differs from `content` (the old text). Only happens when lines are
+   * compared with `ignoreWhitespace`, `ignoreCase` or `trimLines`; split views
+   * show it in the new column.
+   */
+  newContent?: string;
 }
 
 /**

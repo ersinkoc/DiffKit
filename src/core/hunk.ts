@@ -33,6 +33,8 @@ export interface GenerateHunksOptions {
 interface LineEntry {
   type: ChangeType;
   content: string;
+  /** New-side text of an equal line, when it differs from `content` */
+  newContent?: string;
   oldIndex: number;
   newIndex: number;
   /** Number of old / new lines before this entry */
@@ -69,7 +71,18 @@ export function generateHunks(
     for (let k = 0; k < op.lines.length; k++) {
       const fallback = op.lines[k]!;
       if (op.type === 'equal') {
-        entries.push({ type: 'normal', content: oldLines[oldPos] ?? fallback, oldIndex: oldPos, newIndex: newPos, oldBefore: oldPos, newBefore: newPos, ignorable });
+        const content = oldLines[oldPos] ?? fallback;
+        const newContent = newLines[newPos];
+        entries.push({
+          type: 'normal',
+          content,
+          ...(newContent !== undefined && newContent !== content ? { newContent } : {}),
+          oldIndex: oldPos,
+          newIndex: newPos,
+          oldBefore: oldPos,
+          newBefore: newPos,
+          ignorable,
+        });
         oldPos++;
         newPos++;
       } else if (op.type === 'delete') {
@@ -123,6 +136,9 @@ function buildHunk(entries: LineEntry[], from: number, to: number, options: Gene
   for (let i = from; i <= to; i++) {
     const entry = entries[i]!;
     const change: Change = { type: entry.type, content: entry.content };
+    if (entry.newContent !== undefined) {
+      change.newContent = entry.newContent;
+    }
     if (entry.oldIndex >= 0) {
       change.oldLineNumber = entry.oldIndex + 1;
       oldCount++;

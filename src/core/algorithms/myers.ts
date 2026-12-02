@@ -22,41 +22,72 @@ export const myersAlgorithm: DiffAlgorithm = {
   name: 'myers',
 
   diff(oldLines: string[], newLines: string[]): DiffOperation[] {
-    const oldLen = oldLines.length;
-    const newLen = newLines.length;
-
-    if (oldLen === 0 && newLen === 0) {
-      return [];
-    }
-
-    // Lines that never occur on the other side can never be part of a common
-    // subsequence. Dropping them first keeps the result exactly minimal while
-    // shrinking D dramatically for typical "many lines rewritten" inputs.
-    const oldSet = new Set(oldLines);
-    const newSet = new Set(newLines);
-    const oldIdx: number[] = [];
-    const newIdx: number[] = [];
-    for (let i = 0; i < oldLen; i++) {
-      if (newSet.has(oldLines[i]!)) oldIdx.push(i);
-    }
-    for (let j = 0; j < newLen; j++) {
-      if (oldSet.has(newLines[j]!)) newIdx.push(j);
-    }
-    const a = oldIdx.length === oldLen ? oldLines : oldIdx.map((i) => oldLines[i]!);
-    const b = newIdx.length === newLen ? newLines : newIdx.map((j) => newLines[j]!);
-
-    // Matched index pairs (old index, new index) of a longest common subsequence,
-    // stored flat: [x0, y0, x1, y1, ...] in increasing order.
-    const matches: number[] = [];
-    collectMatches(a, b, 0, a.length, 0, b.length, matches);
-    for (let k = 0; k < matches.length; k += 2) {
-      matches[k] = oldIdx[matches[k]!]!;
-      matches[k + 1] = newIdx[matches[k + 1]!]!;
-    }
-
-    return matchesToOperations(oldLines, newLines, matches);
+    return myersDiff(oldLines, newLines);
   },
 };
+
+/** Remaining search work of a budgeted diff (see {@link myersDiffWithinBudget}) */
+interface Budget {
+  left: number;
+}
+
+class BudgetExceeded extends Error {}
+
+/**
+ * Myers diff that gives up once the search has examined about `maxWork`
+ * diagonals in total, returning null instead of a result. Used where a
+ * minimal diff is a nicety (intra-line highlighting) and must stay cheap on
+ * long, heavily rewritten input.
+ * @internal
+ */
+export function myersDiffWithinBudget(
+  oldLines: string[],
+  newLines: string[],
+  maxWork: number
+): DiffOperation[] | null {
+  try {
+    return myersDiff(oldLines, newLines, { left: maxWork });
+  } catch (error) {
+    if (error instanceof BudgetExceeded) return null;
+    throw error;
+  }
+}
+
+function myersDiff(oldLines: string[], newLines: string[], budget?: Budget): DiffOperation[] {
+  const oldLen = oldLines.length;
+  const newLen = newLines.length;
+
+  if (oldLen === 0 && newLen === 0) {
+    return [];
+  }
+
+  // Lines that never occur on the other side can never be part of a common
+  // subsequence. Dropping them first keeps the result exactly minimal while
+  // shrinking D dramatically for typical "many lines rewritten" inputs.
+  const oldSet = new Set(oldLines);
+  const newSet = new Set(newLines);
+  const oldIdx: number[] = [];
+  const newIdx: number[] = [];
+  for (let i = 0; i < oldLen; i++) {
+    if (newSet.has(oldLines[i]!)) oldIdx.push(i);
+  }
+  for (let j = 0; j < newLen; j++) {
+    if (oldSet.has(newLines[j]!)) newIdx.push(j);
+  }
+  const a = oldIdx.length === oldLen ? oldLines : oldIdx.map((i) => oldLines[i]!);
+  const b = newIdx.length === newLen ? newLines : newIdx.map((j) => newLines[j]!);
+
+  // Matched index pairs (old index, new index) of a longest common subsequence,
+  // stored flat: [x0, y0, x1, y1, ...] in increasing order.
+  const matches: number[] = [];
+  collectMatches(a, b, 0, a.length, 0, b.length, matches, budget);
+  for (let k = 0; k < matches.length; k += 2) {
+    matches[k] = oldIdx[matches[k]!]!;
+    matches[k + 1] = newIdx[matches[k + 1]!]!;
+  }
+
+  return matchesToOperations(oldLines, newLines, matches);
+}
 
 /**
  * Recursively collect LCS matches for a[aLo..aHi) and b[bLo..bHi).
@@ -68,7 +99,8 @@ function collectMatches(
   aHi: number,
   bLo: number,
   bHi: number,
-  out: number[]
+  out: number[],
+  budget?: Budget
 ): void {
   // Common prefix
   while (aLo < aHi && bLo < bHi && a[aLo] === b[bLo]) {
@@ -86,7 +118,7 @@ function collectMatches(
   const midBHi = bHi - suffix;
 
   if (aLo < midAHi && bLo < midBHi && haveCommonElement(a, b, aLo, midAHi, bLo, midBHi)) {
-    const snake = middleSnake(a, b, aLo, midAHi, bLo, midBHi);
+    const snake = middleSnake(a, b, aLo, midAHi, bLo, midBHi, budget);
     const x = aLo + snake.x;
     const y = bLo + snake.y;
     const u = aLo + snake.u;
@@ -96,11 +128,11 @@ function collectMatches(
       // Defensive: cannot happen once prefix and suffix are stripped, but never
       // recurse on an unchanged problem.
     } else {
-      collectMatches(a, b, aLo, x, bLo, y, out);
+      collectMatches(a, b, aLo, x, bLo, y, out, budget);
       for (let i = 0; i < u - x; i++) {
         out.push(x + i, y + i);
       }
-      collectMatches(a, b, u, midAHi, v, midBHi, out);
+      collectMatches(a, b, u, midAHi, v, midBHi, out, budget);
     }
   }
 
@@ -162,7 +194,8 @@ function middleSnake(
   aLo: number,
   aHi: number,
   bLo: number,
-  bHi: number
+  bHi: number,
+  budget?: Budget
 ): Snake {
   const n = aHi - aLo;
   const m = bHi - bLo;
@@ -178,6 +211,10 @@ function middleSnake(
   const vb = new Int32Array(size);
 
   for (let d = 0; d <= max; d++) {
+    if (budget && (budget.left -= 2 * d + 1) < 0) {
+      throw new BudgetExceeded();
+    }
+
     // Forward search
     for (let k = -d; k <= d; k += 2) {
       let x: number;

@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { createDiff, DiffEngine } from '../../src/core/diff-engine.js';
 import { patienceLCS } from '../../src/core/algorithms/lcs.js';
 import { githubLight } from '../../src/themes/index.js';
+import { reverseDiff, applyDiff } from '../../src/core/unified-parser.js';
 
 describe('DiffEngine display uses the original lines', () => {
   it('ignoreCase compares case-insensitively but shows the real text', () => {
@@ -104,5 +105,35 @@ describe('patienceLCS', () => {
       { oldIndex: 0, newIndex: 1 },
       { oldIndex: 1, newIndex: 2 },
     ]);
+  });
+});
+
+describe('unchanged lines that differ only in ignored whitespace or case', () => {
+  const rightColumn = (html: string): string[] =>
+    [...html.matchAll(/diffkit-right diffkit-normal"><div class="diffkit-gutter">\d*<\/div><div class="diffkit-content">([^<]*)</g)].map(
+      (m) => m[1]!
+    );
+
+  it('carry the new text in newContent and the split view shows it in the new column', () => {
+    const ws = createDiff('    a\nb\n', 'a\nc\n', { ignoreWhitespace: true });
+    expect(ws.hunks[0]!.changes[0]).toMatchObject({ type: 'normal', content: '    a', newContent: 'a' });
+    expect(rightColumn(ws.toHTML({ mode: 'split' }))).toEqual(['a']);
+    expect(ws.toHTML({ mode: 'split' })).toContain('diffkit-left diffkit-normal"><div class="diffkit-gutter">1</div><div class="diffkit-content">    a<');
+
+    const ic = createDiff('Hello\nb\n', 'hello\nc\n', { ignoreCase: true });
+    expect(rightColumn(ic.toHTML({ mode: 'split' }))).toEqual(['hello']);
+    expect(createDiff(' x \ny\n', 'x\nz\n', { trimLines: true }).hunks[0]!.changes[0]!.newContent).toBe('x');
+  });
+
+  it('do not get newContent when both texts are the same', () => {
+    expect('newContent' in createDiff('a\nb\n', 'a\nc\n').hunks[0]!.changes[0]!).toBe(false);
+    expect(createDiff('x\r\ny\n', 'x\nz\n', { ignoreLineEndings: true }).hunks[0]!.changes[0]!.newContent).toBeUndefined();
+  });
+
+  it('reverseDiff swaps the old and new text', () => {
+    const ws = createDiff('    a\nb\n', 'a\nc\n', { ignoreWhitespace: true });
+    const reversed = reverseDiff({ hunks: ws.hunks, stats: ws.stats });
+    expect(reversed.hunks[0]!.changes[0]).toMatchObject({ content: 'a', newContent: '    a' });
+    expect(applyDiff('a\nc\n', reversed)).toBe('a\nb\n');
   });
 });

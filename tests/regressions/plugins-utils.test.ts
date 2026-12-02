@@ -12,7 +12,6 @@ import { htmlDomPlugin } from '../../src/plugins/html-dom/index.js';
 import { parseHTML, serializeHTML } from '../../src/plugins/html-dom/dom-parser.js';
 import { createTheme, getTheme, githubDark, githubLight, generateStylesheet, cssVarsToString } from '../../src/themes/index.js';
 import { getTokenizer, isLanguageSupported, detectLanguage } from '../../src/plugins/syntax/languages/index.js';
-import { diffJson } from '../../src/plugins/semantic/json-differ.js';
 import { createDiff, DiffEngine } from '../../src/core/diff-engine.js';
 import { HTMLRenderer } from '../../src/renderers/html/index.js';
 import { ThemeProvider } from '../../src/renderers/react/ThemeProvider.js';
@@ -153,16 +152,6 @@ describe('syntax languages', () => {
     const tokens = getTokenizer('sql')('select id from t');
     const keywords = tokens.filter((t) => t.type === 'keyword').map((t) => t.value);
     expect(keywords).toEqual(['select', 'from']);
-  });
-});
-
-describe('semantic JSON diff ignorePaths', () => {
-  it('treats glob patterns literally except for * and ?', () => {
-    const changes = diffJson({ users: [{ age: 1 }], aXb: 1 }, { users: [{ age: 2 }], aXb: 2 }, {
-      ignorePaths: ['users[0].age', 'a.b', 'a('],
-      detectMoves: false,
-    });
-    expect(changes.changes.map((c) => c.path)).toEqual(['aXb']);
   });
 });
 

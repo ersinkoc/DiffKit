@@ -331,8 +331,11 @@ export function reverseDiff(parsed: ParsedUnifiedDiff): ParsedUnifiedDiff {
           ...(change.eol !== undefined ? { eol: change.eol } : {}),
         };
       }
+      const { newContent, ...rest } = change;
       return {
-        ...change,
+        ...rest,
+        // The new side's text becomes the old side's
+        ...(newContent !== undefined ? { content: newContent, newContent: change.content } : {}),
         oldLineNumber: change.newLineNumber,
         newLineNumber: change.oldLineNumber,
       };

@@ -187,7 +187,9 @@ function SplitSide({ change, side, lineNumbers, onLineClick }: SplitSideProps) {
           />
         </div>
       )}
-      <div className="diffkit-content">{change ? change.content : ''}</div>
+      <div className="diffkit-content">
+        {change ? (side === 'right' ? (change.newContent ?? change.content) : change.content) : ''}
+      </div>
     </div>
   );
 }

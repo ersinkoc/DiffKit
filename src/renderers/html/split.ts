@@ -6,6 +6,7 @@
 import type { DiffResult, Change, Theme } from '../../core/types.js';
 import type { HTMLRendererOptions, SplitLinePair } from '../types.js';
 import { escapeHtml, div, classNames, themeAttributes } from './utils.js';
+import { diffWords, type DiffSegment, type WordDiffOptions } from '../../core/word-diff.js';
 
 /**
  * Render diff result as split view HTML
@@ -55,7 +56,7 @@ function buildLinePairs(changes: Change[]): SplitLinePair[] {
 
       pairs.push({
         left: { type: 'normal', content: change.content, lineNumber: change.oldLineNumber },
-        right: { type: 'normal', content: change.content, lineNumber: change.newLineNumber },
+        right: { type: 'normal', content: change.newContent ?? change.content, lineNumber: change.newLineNumber },
       });
     } else if (change.type === 'delete') {
       deletions.push(change);
@@ -152,7 +153,10 @@ export function renderSplitWithWordDiff(
 
       // Word-level diff for modify pairs
       if (pair.left?.type === 'delete' && pair.right?.type === 'add') {
-        const wordDiff = computeWordDiff(pair.left.content, pair.right.content);
+        const wordDiff = computeWordDiff(pair.left.content, pair.right.content, {
+          granularity: result.options.granularity === 'char' ? 'char' : 'word',
+          ignoreCase: result.options.ignoreCase === true,
+        });
         lines.push(
           renderSideWithHighlight(
             { ...pair.left, highlightedContent: wordDiff.left },
@@ -185,39 +189,28 @@ export function renderSplitWithWordDiff(
 }
 
 /**
- * Compute word-level diff between two lines
+ * Word-level highlights of a modified line pair, from the core `diffWords`
+ * (so they match `Change.segments`)
  */
 function computeWordDiff(
   oldLine: string,
-  newLine: string
+  newLine: string,
+  wordOptions: WordDiffOptions
 ): { left: string; right: string } {
-  const oldWords = oldLine.split(/(\s+)/);
-  const newWords = newLine.split(/(\s+)/);
+  const { oldSegments, newSegments } = diffWords(oldLine, newLine, wordOptions);
+  const toHtml = (segments: DiffSegment[], changedClass: string): string =>
+    segments
+      .map((segment) =>
+        segment.type === 'equal'
+          ? escapeHtml(segment.text)
+          : `<span class="${changedClass}">${escapeHtml(segment.text)}</span>`
+      )
+      .join('');
 
-  // Simple diff: highlight words that differ
-  let leftHtml = '';
-  let rightHtml = '';
-
-  const maxLen = Math.max(oldWords.length, newWords.length);
-
-  for (let i = 0; i < maxLen; i++) {
-    const oldWord = oldWords[i] ?? '';
-    const newWord = newWords[i] ?? '';
-
-    if (oldWord === newWord) {
-      leftHtml += escapeHtml(oldWord);
-      rightHtml += escapeHtml(newWord);
-    } else {
-      if (oldWord) {
-        leftHtml += `<span class="diffkit-highlight-delete">${escapeHtml(oldWord)}</span>`;
-      }
-      if (newWord) {
-        rightHtml += `<span class="diffkit-highlight-add">${escapeHtml(newWord)}</span>`;
-      }
-    }
-  }
-
-  return { left: leftHtml, right: rightHtml };
+  return {
+    left: toHtml(oldSegments, 'diffkit-highlight-delete'),
+    right: toHtml(newSegments, 'diffkit-highlight-add'),
+  };
 }
 
 /**

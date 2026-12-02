@@ -5,7 +5,7 @@
  * to highlight exactly what changed within a line.
  */
 
-import { myersAlgorithm } from './algorithms/myers.js';
+import { myersAlgorithm, myersDiffWithinBudget } from './algorithms/myers.js';
 
 /**
  * A segment of text with change information
@@ -140,6 +140,106 @@ function computeTokenLCS(
 }
 
 /**
+ * One run of an ordered intra-line diff. `equal` runs carry the text of both
+ * lines (they differ only when comparing case-insensitively), `delete` runs
+ * only `oldText`, `insert` runs only `newText`. Within a change, deletions
+ * come before insertions.
+ * @internal
+ */
+export interface LineDiffRun {
+  type: 'equal' | 'delete' | 'insert';
+  oldText: string;
+  newText: string;
+}
+
+/**
+ * Search work allowed for one intra-line token diff (see
+ * `myersDiffWithinBudget`). When it runs out, 'char' falls back to word
+ * tokens and 'word' marks the differing middle as one deletion + insertion:
+ * intra-line highlighting is cosmetic, and a long, heavily rewritten line must
+ * not take seconds.
+ */
+const MAX_TOKEN_DIFF_WORK = 2_000_000;
+
+/**
+ * Ordered intra-line diff of two lines: the runs that the word/char segments
+ * of {@link diffWords} and the HTML renderers' inline highlights are built from.
+ * @internal
+ */
+export function diffLineRuns(oldLine: string, newLine: string, options: WordDiffOptions = {}): LineDiffRun[] {
+  const opts = { ...defaultOptions, ...options };
+  if (oldLine === newLine) {
+    return oldLine === '' ? [] : [{ type: 'equal', oldText: oldLine, newText: newLine }];
+  }
+
+  let granularity = opts.granularity;
+  for (;;) {
+    const oldTokens = granularity === 'word' ? tokenizeWords(oldLine) : tokenizeChars(oldLine);
+    const newTokens = granularity === 'word' ? tokenizeWords(newLine) : tokenizeChars(newLine);
+    const oldKeys = oldTokens.map((t) => tokenKey(t, opts));
+    const newKeys = newTokens.map((t) => tokenKey(t, opts));
+
+    let prefix = 0;
+    while (prefix < oldKeys.length && prefix < newKeys.length && oldKeys[prefix] === newKeys[prefix]) {
+      prefix++;
+    }
+    let suffix = 0;
+    while (
+      suffix < oldKeys.length - prefix &&
+      suffix < newKeys.length - prefix &&
+      oldKeys[oldKeys.length - 1 - suffix] === newKeys[newKeys.length - 1 - suffix]
+    ) {
+      suffix++;
+    }
+    const oldMid = oldKeys.length - prefix - suffix;
+    const newMid = newKeys.length - prefix - suffix;
+
+    const runs: LineDiffRun[] = [];
+    const push = (type: LineDiffRun['type'], oldFrom: number, oldTo: number, newFrom: number, newTo: number): void => {
+      const oldText = oldTokens.slice(oldFrom, oldTo).join('');
+      const newText = newTokens.slice(newFrom, newTo).join('');
+      const last = runs[runs.length - 1];
+      if (last && last.type === type) {
+        last.oldText += oldText;
+        last.newText += newText;
+      } else {
+        runs.push({ type, oldText, newText });
+      }
+    };
+
+    const ops = myersDiffWithinBudget(
+      oldKeys.slice(prefix, prefix + oldMid),
+      newKeys.slice(prefix, prefix + newMid),
+      MAX_TOKEN_DIFF_WORK
+    );
+    if (!ops && granularity === 'char') {
+      granularity = 'word';
+      continue;
+    }
+
+    if (prefix > 0) push('equal', 0, prefix, 0, prefix);
+    if (!ops) {
+      if (oldMid > 0) push('delete', prefix, prefix + oldMid, 0, 0);
+      if (newMid > 0) push('insert', 0, 0, prefix, prefix + newMid);
+    } else {
+      for (const op of ops) {
+        if (op.type === 'equal') {
+          push('equal', prefix + op.oldStart, prefix + op.oldEnd, prefix + op.newStart, prefix + op.newEnd);
+        } else if (op.type === 'delete') {
+          push('delete', prefix + op.oldStart, prefix + op.oldEnd, 0, 0);
+        } else {
+          push('insert', 0, 0, prefix + op.newStart, prefix + op.newEnd);
+        }
+      }
+    }
+    if (suffix > 0) {
+      push('equal', oldKeys.length - suffix, oldKeys.length, newKeys.length - suffix, newKeys.length);
+    }
+    return runs;
+  }
+}
+
+/**
  * Compute word-level diff between two lines
  */
 export function diffWords(
@@ -147,8 +247,6 @@ export function diffWords(
   newLine: string,
   options: WordDiffOptions = {}
 ): WordDiffResult {
-  const opts = { ...defaultOptions, ...options };
-
   // Quick equality check
   if (oldLine === newLine) {
     return {
@@ -158,110 +256,20 @@ export function diffWords(
     };
   }
 
-  // Tokenize based on granularity
-  const tokenize = opts.granularity === 'word' ? tokenizeWords : tokenizeChars;
-  const oldTokens = tokenize(oldLine);
-  const newTokens = tokenize(newLine);
-
-  // Compute LCS
-  const lcs = computeTokenLCS(oldTokens, newTokens, opts);
-
-  // Build segments for old line
   const oldSegments: DiffSegment[] = [];
-  let oldLcsIdx = 0;
-  let currentOldSegment = '';
-  let currentOldType: 'equal' | 'delete' = 'delete';
-
-  for (let i = 0; i < oldTokens.length; i++) {
-    const token = oldTokens[i]!;
-    const isMatch = oldLcsIdx < lcs.length && lcs[oldLcsIdx]!.oldIdx === i;
-
-    if (isMatch) {
-      // Flush any pending delete segment
-      if (currentOldSegment && currentOldType === 'delete') {
-        oldSegments.push({ text: currentOldSegment, type: 'delete' });
-        currentOldSegment = '';
-      }
-      // Add equal segment
-      if (currentOldType === 'equal') {
-        currentOldSegment += token;
-      } else {
-        currentOldSegment = token;
-        currentOldType = 'equal';
-      }
-      oldLcsIdx++;
-    } else {
-      // Flush any pending equal segment
-      if (currentOldSegment && currentOldType === 'equal') {
-        oldSegments.push({ text: currentOldSegment, type: 'equal' });
-        currentOldSegment = '';
-      }
-      // Add to delete segment
-      if (currentOldType === 'delete') {
-        currentOldSegment += token;
-      } else {
-        currentOldSegment = token;
-        currentOldType = 'delete';
-      }
-    }
-  }
-
-  // Flush remaining
-  if (currentOldSegment) {
-    oldSegments.push({ text: currentOldSegment, type: currentOldType });
-  }
-
-  // Build segments for new line
   const newSegments: DiffSegment[] = [];
-  let newLcsIdx = 0;
-  let currentNewSegment = '';
-  let currentNewType: 'equal' | 'insert' = 'insert';
-
-  for (let i = 0; i < newTokens.length; i++) {
-    const token = newTokens[i]!;
-    const isMatch = newLcsIdx < lcs.length && lcs[newLcsIdx]!.newIdx === i;
-
-    if (isMatch) {
-      // Flush any pending insert segment
-      if (currentNewSegment && currentNewType === 'insert') {
-        newSegments.push({ text: currentNewSegment, type: 'insert' });
-        currentNewSegment = '';
-      }
-      // Add equal segment
-      if (currentNewType === 'equal') {
-        currentNewSegment += token;
-      } else {
-        currentNewSegment = token;
-        currentNewType = 'equal';
-      }
-      newLcsIdx++;
+  const append = (segments: DiffSegment[], type: DiffSegment['type'], text: string): void => {
+    const last = segments[segments.length - 1];
+    if (last && last.type === type) {
+      last.text += text;
     } else {
-      // Flush any pending equal segment
-      if (currentNewSegment && currentNewType === 'equal') {
-        newSegments.push({ text: currentNewSegment, type: 'equal' });
-        currentNewSegment = '';
-      }
-      // Add to insert segment
-      if (currentNewType === 'insert') {
-        currentNewSegment += token;
-      } else {
-        currentNewSegment = token;
-        currentNewType = 'insert';
-      }
+      segments.push({ text, type });
     }
-  }
+  };
 
-  // Flush remaining
-  if (currentNewSegment) {
-    newSegments.push({ text: currentNewSegment, type: currentNewType });
-  }
-
-  // Handle empty cases
-  if (oldSegments.length === 0 && oldLine) {
-    oldSegments.push({ text: oldLine, type: 'delete' });
-  }
-  if (newSegments.length === 0 && newLine) {
-    newSegments.push({ text: newLine, type: 'insert' });
+  for (const run of diffLineRuns(oldLine, newLine, options)) {
+    if (run.type !== 'insert') append(oldSegments, run.type, run.oldText);
+    if (run.type !== 'delete') append(newSegments, run.type, run.newText);
   }
 
   return {

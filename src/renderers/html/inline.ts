@@ -6,6 +6,7 @@
 import type { DiffResult, Change, Theme } from '../../core/types.js';
 import type { HTMLRendererOptions } from '../types.js';
 import { escapeHtml, classNames, themeAttributes } from './utils.js';
+import { diffLineRuns, type WordDiffOptions } from '../../core/word-diff.js';
 
 /**
  * Render diff result as inline view HTML
@@ -24,7 +25,10 @@ export function renderInline(
     lines.push('<div class="diffkit-hunk">');
     lines.push(`<div class="diffkit-hunk-header">${escapeHtml(hunk.header)}</div>`);
 
-    const inlineContent = buildInlineContent(hunk.changes);
+    const inlineContent = buildInlineContent(hunk.changes, {
+      granularity: result.options.granularity === 'char' ? 'char' : 'word',
+      ignoreCase: result.options.ignoreCase === true,
+    });
 
     for (const item of inlineContent) {
       lines.push(renderInlineLine(item, lineNumbers, wrapLines));
@@ -50,7 +54,7 @@ interface InlineItem {
 /**
  * Build inline content from changes
  */
-function buildInlineContent(changes: Change[]): InlineItem[] {
+function buildInlineContent(changes: Change[], wordOptions: WordDiffOptions): InlineItem[] {
   const items: InlineItem[] = [];
   let i = 0;
 
@@ -71,7 +75,7 @@ function buildInlineContent(changes: Change[]): InlineItem[] {
 
       if (nextChange && nextChange.type === 'add') {
         // Paired modification - inline diff
-        const segments = computeInlineDiff(change.content, nextChange.content);
+        const segments = computeInlineDiff(change.content, nextChange.content, wordOptions);
         items.push({
           type: 'modified',
           oldLineNumber: change.oldLineNumber,
@@ -105,71 +109,22 @@ function buildInlineContent(changes: Change[]): InlineItem[] {
 }
 
 /**
- * Compute inline diff between two lines
+ * Inline segments of a modified line, from the core intra-line diff (the same
+ * runs `diffWords` and `Change.segments` are built from). Unchanged text is
+ * shown as it reads in the new line.
  */
 function computeInlineDiff(
   oldLine: string,
-  newLine: string
+  newLine: string,
+  wordOptions: WordDiffOptions
 ): { type: 'unchanged' | 'deleted' | 'added'; text: string }[] {
-  const segments: { type: 'unchanged' | 'deleted' | 'added'; text: string }[] = [];
-
-  // Split into words
-  const oldWords = oldLine.split(/(\s+)/);
-  const newWords = newLine.split(/(\s+)/);
-
-  // Find common prefix
-  let prefixLen = 0;
-  while (
-    prefixLen < oldWords.length &&
-    prefixLen < newWords.length &&
-    oldWords[prefixLen] === newWords[prefixLen]
-  ) {
-    prefixLen++;
-  }
-
-  // Find common suffix
-  let suffixLen = 0;
-  while (
-    suffixLen < oldWords.length - prefixLen &&
-    suffixLen < newWords.length - prefixLen &&
-    oldWords[oldWords.length - 1 - suffixLen] === newWords[newWords.length - 1 - suffixLen]
-  ) {
-    suffixLen++;
-  }
-
-  // Build segments
-  if (prefixLen > 0) {
-    segments.push({
-      type: 'unchanged',
-      text: oldWords.slice(0, prefixLen).join(''),
-    });
-  }
-
-  const oldMiddle = oldWords.slice(prefixLen, oldWords.length - suffixLen);
-  const newMiddle = newWords.slice(prefixLen, newWords.length - suffixLen);
-
-  if (oldMiddle.length > 0) {
-    segments.push({
-      type: 'deleted',
-      text: oldMiddle.join(''),
-    });
-  }
-
-  if (newMiddle.length > 0) {
-    segments.push({
-      type: 'added',
-      text: newMiddle.join(''),
-    });
-  }
-
-  if (suffixLen > 0) {
-    segments.push({
-      type: 'unchanged',
-      text: oldWords.slice(oldWords.length - suffixLen).join(''),
-    });
-  }
-
-  return segments;
+  return diffLineRuns(oldLine, newLine, wordOptions).map((run) =>
+    run.type === 'equal'
+      ? { type: 'unchanged' as const, text: run.newText }
+      : run.type === 'delete'
+        ? { type: 'deleted' as const, text: run.oldText }
+        : { type: 'added' as const, text: run.newText }
+  );
 }
 
 /**
@@ -235,7 +190,7 @@ export function renderInlineCharDiff(
       } else if (change.type === 'delete') {
         const nextChange = hunk.changes[i + 1];
         if (nextChange && nextChange.type === 'add') {
-          lines.push(renderCharDiffLine(change, nextChange, lineNumbers, wrapLines));
+          lines.push(renderCharDiffLine(change, nextChange, lineNumbers, wrapLines, result.options.ignoreCase === true));
           i += 2;
         } else {
           lines.push(renderDeleteLine(change, lineNumbers, wrapLines));
@@ -287,14 +242,15 @@ function renderCharDiffLine(
   delChange: Change,
   addChange: Change,
   lineNumbers: boolean,
-  wrapLines: boolean
+  wrapLines: boolean,
+  ignoreCase: boolean
 ): string {
   let gutter = '';
   if (lineNumbers) {
     gutter = `<div class="diffkit-gutter"><span class="diffkit-line-old">${delChange.oldLineNumber ?? ''}</span><span class="diffkit-line-new">${addChange.newLineNumber ?? ''}</span></div>`;
   }
 
-  const segments = computeCharDiff(delChange.content, addChange.content);
+  const segments = computeInlineDiff(delChange.content, addChange.content, { granularity: 'char', ignoreCase });
   const content = segments
     .map((seg) => {
       const text = escapeHtml(seg.text);
@@ -311,66 +267,6 @@ function renderCharDiffLine(
 
   const wrapClass = wrapLines ? ' diffkit-wrap' : '';
   return `<div class="diffkit-line diffkit-modified">${gutter}<div class="diffkit-content${wrapClass}">${content}</div></div>`;
-}
-
-function computeCharDiff(
-  oldText: string,
-  newText: string
-): { type: 'unchanged' | 'deleted' | 'added'; text: string }[] {
-  const segments: { type: 'unchanged' | 'deleted' | 'added'; text: string }[] = [];
-
-  // Find common prefix
-  let prefixLen = 0;
-  while (prefixLen < oldText.length && prefixLen < newText.length && oldText[prefixLen] === newText[prefixLen]) {
-    prefixLen++;
-  }
-
-  // Find common suffix
-  let suffixLen = 0;
-  while (
-    suffixLen < oldText.length - prefixLen &&
-    suffixLen < newText.length - prefixLen &&
-    oldText[oldText.length - 1 - suffixLen] === newText[newText.length - 1 - suffixLen]
-  ) {
-    suffixLen++;
-  }
-
-  // Never cut a surrogate pair (emoji and other astral characters) in half
-  if (prefixLen > 0 && isHighSurrogate(oldText.charCodeAt(prefixLen - 1))) {
-    prefixLen--;
-  }
-  if (suffixLen > 0 && isLowSurrogate(oldText.charCodeAt(oldText.length - suffixLen))) {
-    suffixLen--;
-  }
-
-  if (prefixLen > 0) {
-    segments.push({ type: 'unchanged', text: oldText.slice(0, prefixLen) });
-  }
-
-  const oldMiddle = oldText.slice(prefixLen, oldText.length - suffixLen);
-  const newMiddle = newText.slice(prefixLen, newText.length - suffixLen);
-
-  if (oldMiddle.length > 0) {
-    segments.push({ type: 'deleted', text: oldMiddle });
-  }
-
-  if (newMiddle.length > 0) {
-    segments.push({ type: 'added', text: newMiddle });
-  }
-
-  if (suffixLen > 0) {
-    segments.push({ type: 'unchanged', text: oldText.slice(oldText.length - suffixLen) });
-  }
-
-  return segments;
-}
-
-function isHighSurrogate(code: number): boolean {
-  return code >= 0xd800 && code <= 0xdbff;
-}
-
-function isLowSurrogate(code: number): boolean {
-  return code >= 0xdc00 && code <= 0xdfff;
 }
 
 export default renderInline;

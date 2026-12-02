@@ -10,6 +10,8 @@ import {
   segmentsToHtml,
   type DiffSegment,
 } from '../../src/core/word-diff.js';
+import { createDiff } from '../../src/core/diff-engine.js';
+import { myersAlgorithm, myersDiffWithinBudget } from '../../src/core/algorithms/myers.js';
 
 describe('diffWords', () => {
   it('should return no differences for identical lines', () => {
@@ -366,5 +368,44 @@ describe('Character-level diff', () => {
 
     expect(result.hasDifferences).toBe(true);
     expect(result.oldSegments.some((s) => s.type === 'delete')).toBe(true);
+  });
+});
+
+describe('Long, heavily rewritten lines', () => {
+  const ALPHA = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ(){};=.,';
+  let seed = 7;
+  const rand = (): number => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const word = (): string => Array.from({ length: 5 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]).join('');
+  const text = (segments: DiffSegment[]): string => segments.map((s) => s.text).join('');
+
+  it('character diff of long lines stays fast and still rebuilds both lines', () => {
+    // 4,000 words (~24k chars); every other word rewritten, so the lines are
+    // paired for the char diff (this took seconds with an unbounded char diff)
+    const words = Array.from({ length: 4000 }, word);
+    const a = words.join(' ');
+    const b = words.map((w, i) => (i % 2 ? word() : w)).join(' ');
+
+    const start = performance.now();
+    const [del, add] = createDiff(a + '\n', b + '\n', { granularity: 'char' }).hunks[0]!.changes;
+    expect(performance.now() - start).toBeLessThan(1500);
+
+    expect(text(del!.segments!)).toBe(a);
+    expect(text(add!.segments!)).toBe(b);
+    // Falls back to word tokens: unchanged words are still marked equal
+    expect(add!.segments!.some((s) => s.type === 'equal' && s.text.includes(words[2]!))).toBe(true);
+  });
+
+  it('gives up on the search when it exceeds its budget', () => {
+    const x = Array.from({ length: 5000 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]!);
+    const y = Array.from({ length: 5000 }, () => ALPHA[Math.floor(rand() * ALPHA.length)]!);
+    expect(myersDiffWithinBudget(x, y, 10_000)).toBeNull();
+    expect(myersDiffWithinBudget(['a', 'b', 'c'], ['a', 'x', 'c'], 10_000)).toEqual(myersAlgorithm.diff(['a', 'b', 'c'], ['a', 'x', 'c']));
+
+    const result = diffWords(x.join(''), y.join(''), { granularity: 'char' });
+    expect(text(result.oldSegments)).toBe(x.join(''));
+    expect(text(result.newSegments)).toBe(y.join(''));
   });
 });
