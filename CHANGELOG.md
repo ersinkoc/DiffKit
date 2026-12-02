@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- README: the Algorithms examples (`createDiff(old, new, ...)`) and the `DiffEngine` API
+  example (`engine.diff(old, new)`) used `new` as a variable name, which is a syntax error.
+  They now use `oldText` and `newText`.
+
+### Internal
+
+- Every TypeScript/TSX example of the README runs as a test (`tests/readme/`), with a drift
+  guard that fails when a README example changes without the test.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

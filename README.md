@@ -115,21 +115,21 @@ sides (for example a 20k-line file compared with its reversal), which takes
 seconds; Patience and Histogram are much faster there.
 
 ```typescript
-createDiff(old, new, { algorithm: 'myers' });
+createDiff(oldText, newText, { algorithm: 'myers' });
 ```
 
 ### Patience
 Uses unique lines as anchors for better readability. Ideal for code diffs.
 
 ```typescript
-createDiff(old, new, { algorithm: 'patience' });
+createDiff(oldText, newText, { algorithm: 'patience' });
 ```
 
 ### Histogram
 Optimized for large files with many repeated lines.
 
 ```typescript
-createDiff(old, new, { algorithm: 'histogram' });
+createDiff(oldText, newText, { algorithm: 'histogram' });
 ```
 
 ## View Modes
@@ -309,7 +309,7 @@ engine.use(plugin);
 engine.setAlgorithm('patience');
 engine.setGranularity('word');
 engine.setTheme('github-dark');
-const result = engine.diff(old, new);
+const result = engine.diff(oldText, newText);
 ```
 
 ### HTMLRenderer

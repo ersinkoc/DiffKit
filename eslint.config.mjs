@@ -6,7 +6,7 @@ export default [
   ...oxogConfig({ browser: true }),
   {
     // Repo policy kept from the 1.x config: no stray console output.
-    files: ['src/**/*.{ts,tsx}', 'tests/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}'],
     rules: { 'no-console': 'warn' },
   },
   {
