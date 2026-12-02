@@ -612,6 +612,21 @@ line9`;
 
     expect(result).toBe('unchanged');
   });
+
+  it('rejects a hunk whose body is shorter than its header (truncated patch)', () => {
+    // The header announces two new lines but only one follows
+    const truncated = parseUnifiedDiffFull('--- a\n+++ b\n@@ -1,2 +1,2 @@\n-a\n-b\n+A\n');
+    expect(() => applyDiff('a\nb\n', truncated)).toThrow(/truncated or malformed/);
+    expect(() => applyDiff('A\n', reverseDiff(truncated))).toThrow(/truncated or malformed/);
+
+    // A truncated later hunk is rejected too
+    const second = parseUnifiedDiffFull('--- a\n+++ b\n@@ -1 +1 @@\n-a\n+A\n@@ -5,2 +5,2 @@\n-e\n-f\n+E\n');
+    expect(() => applyDiff('a\nb\nc\nd\ne\nf\n', second)).toThrow(/truncated or malformed/);
+
+    // The complete hunk applies
+    const complete = parseUnifiedDiffFull('--- a\n+++ b\n@@ -1,2 +1,2 @@\n-a\n-b\n+A\n+B\n');
+    expect(applyDiff('a\nb\n', complete)).toBe('A\nB\n');
+  });
 });
 
 describe('round-trip operations', () => {

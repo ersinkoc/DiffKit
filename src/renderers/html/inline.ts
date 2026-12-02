@@ -335,6 +335,14 @@ function computeCharDiff(
     suffixLen++;
   }
 
+  // Never cut a surrogate pair (emoji and other astral characters) in half
+  if (prefixLen > 0 && isHighSurrogate(oldText.charCodeAt(prefixLen - 1))) {
+    prefixLen--;
+  }
+  if (suffixLen > 0 && isLowSurrogate(oldText.charCodeAt(oldText.length - suffixLen))) {
+    suffixLen--;
+  }
+
   if (prefixLen > 0) {
     segments.push({ type: 'unchanged', text: oldText.slice(0, prefixLen) });
   }
@@ -355,6 +363,14 @@ function computeCharDiff(
   }
 
   return segments;
+}
+
+function isHighSurrogate(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+function isLowSurrogate(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff;
 }
 
 export default renderInline;

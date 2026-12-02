@@ -358,7 +358,9 @@ export function reverseDiff(parsed: ParsedUnifiedDiff): ParsedUnifiedDiff {
  *
  * Context and deleted lines are verified against `content`; if they do not
  * match (wrong file, or already patched) an Error is thrown instead of
- * silently producing corrupted output. Line terminators recorded in the diff
+ * silently producing corrupted output. A hunk whose body does not have the
+ * number of lines its header announces (truncated patch) is rejected too.
+ * Line terminators recorded in the diff
  * (CRLF lines, "\ No newline at end of file") are reproduced exactly; lines
  * without such information get '\n'.
  */
@@ -386,6 +388,21 @@ export function applyDiff(content: string, parsed: ParsedUnifiedDiff): string {
     if (hunkStart < lineIndex || hunkStart > lines.length) {
       throw new Error(
         `applyDiff: hunk ${hunk.header || `@@ -${hunk.oldStart},${hunk.oldLines}`} does not fit the content (${lines.length} lines)`
+      );
+    }
+
+    // A body shorter than its header (truncated or malformed patch) would
+    // silently drop lines; reject it like patch / git apply do
+    let bodyOld = 0;
+    let bodyNew = 0;
+    for (const change of hunk.changes) {
+      if (change.type !== 'add') bodyOld++;
+      if (change.type !== 'delete') bodyNew++;
+    }
+    if (bodyOld !== hunk.oldLines || bodyNew !== hunk.newLines) {
+      throw new Error(
+        `applyDiff: hunk ${hunk.header || `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`} ` +
+          `is truncated or malformed (body has ${bodyOld} old and ${bodyNew} new lines)`
       );
     }
 

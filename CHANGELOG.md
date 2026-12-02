@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`applyDiff` applied truncated patches**: a hunk whose body had fewer lines than
+  its `@@ -a,b +c,d @@` header announced (for example a patch cut off in transit)
+  was applied as far as it went, so `applyDiff('a\nb\n', parsed)` with a missing
+  `+B` line returned `'A\n'` instead of failing. Such hunks now throw an Error
+  ("truncated or malformed"), as `patch` and `git apply` reject them.
+- **Inline character diff split emoji**: `HTMLRenderer.renderWithWordDiff` in
+  `inline` mode could cut an emoji or other astral character in half when two
+  lines differed only in its second UTF-16 unit (e.g. 😀 vs 😁), rendering
+  replacement characters (�) around the `<del>`/`<ins>` marks. Changed characters
+  are now always highlighted whole.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed
