@@ -195,6 +195,46 @@ describe('parseUnifiedDiffFull', () => {
 });
 
 describe('parsePatch', () => {
+  it('reads git C-quoted file names (non-ASCII, tab, quote)', () => {
+    // `git diff` output with core.quotePath=true (the default)
+    const patch = [
+      'diff --git "a/\\303\\274.txt" "b/\\303\\274.txt"',
+      'new file mode 100644',
+      'index 0000000..587be6b',
+      '--- /dev/null',
+      '+++ "b/\\303\\274.txt"',
+      '@@ -0,0 +1 @@',
+      '+x',
+      'diff --git a/old.txt "b/ne\\303\\274.txt"',
+      'similarity index 100%',
+      'rename from old.txt',
+      'rename to "ne\\303\\274.txt"',
+      'diff --git "a/tab\\tq\\"uote.txt" "b/tab\\tq\\"uote.txt"',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ "b/tab\\tq\\"uote.txt"',
+      '@@ -0,0 +1 @@',
+      '+y',
+      '',
+    ].join('\n');
+
+    const files = parsePatch(patch).files.map((f) => [
+      f.oldFileName,
+      f.newFileName,
+      f.isNew,
+      f.isRenamed,
+    ]);
+    expect(files).toEqual([
+      ['ü.txt', 'ü.txt', true, false],
+      ['old.txt', 'neü.txt', false, true],
+      ['tab\tq"uote.txt', 'tab\tq"uote.txt', true, false],
+    ]);
+    expect(
+      parseUnifiedDiffFull('--- "a/\\303\\274.txt"\n+++ "b/\\303\\274.txt"\n@@ -1 +1 @@\n-a\n+b\n')
+        .newFileName
+    ).toBe('ü.txt');
+  });
+
   it('should parse git diff with single file', () => {
     const patch = `diff --git a/file.txt b/file.txt
 --- a/file.txt

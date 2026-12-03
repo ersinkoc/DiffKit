@@ -110,16 +110,16 @@ export function parsePatch(patchString: string): ParsedPatch {
     if (line.startsWith('diff --git ')) {
       finishFile();
 
-      const match = line.match(/^diff --git a\/(.+) b\/(.+)$/);
-      if (match) {
+      const names = parseGitDiffNames(line.slice('diff --git '.length));
+      if (names) {
         currentFile = {
-          oldFileName: match[1],
-          newFileName: match[2],
+          oldFileName: names[0],
+          newFileName: names[1],
           hunks: [],
           isBinary: false,
           isNew: false,
           isDeleted: false,
-          isRenamed: match[1] !== match[2],
+          isRenamed: names[0] !== names[1],
         };
       }
       isBinary = false;
@@ -231,6 +231,12 @@ function parseFileName(raw: string): string {
   // Remove timestamp if present (e.g., "file.txt\t2024-01-01 12:00:00")
   let fileName = raw.split('\t')[0] ?? raw;
 
+  // Git C-quotes names with non-ASCII, control, `"` or `\` characters
+  const quoted = fileName.trim();
+  if (QUOTED_PATH_RE.test(quoted)) {
+    fileName = unquoteGitPath(quoted);
+  }
+
   // Remove a/ or b/ prefix from git diffs
   if (fileName.startsWith('a/') || fileName.startsWith('b/')) {
     fileName = fileName.slice(2);
@@ -242,6 +248,54 @@ function parseFileName(raw: string): string {
   }
 
   return fileName.trim();
+}
+
+const QUOTED_PATH_RE = /^"(?:[^"\\]|\\.)*"$/;
+const QUOTED_PATH_PREFIX_RE = /^"(?:[^"\\]|\\.)*"/;
+const C_ESCAPES: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
+
+/**
+ * Undo git's C-style path quoting: `"a/\303\274.txt"` → `a/ü.txt` (octal
+ * escapes are UTF-8 bytes).
+ */
+function unquoteGitPath(quoted: string): string {
+  const bytes: number[] = [];
+  const encoder = new TextEncoder();
+  const parts = quoted.slice(1, -1).matchAll(/\\([0-7]{1,3}|[\s\S])|[^\\]+/g);
+  for (const [part, escape] of parts) {
+    if (escape === undefined) {
+      bytes.push(...encoder.encode(part));
+    } else if (/^[0-7]/.test(escape)) {
+      bytes.push(parseInt(escape, 8) & 0xff);
+    } else {
+      bytes.push(C_ESCAPES[escape] ?? escape.charCodeAt(0));
+    }
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+/**
+ * Old and new names of a `diff --git a/x b/y` line (the part after
+ * `diff --git `), either of which may be C-quoted.
+ */
+function parseGitDiffNames(rest: string): [string, string] | null {
+  const strip = (name: string): string =>
+    name.startsWith('a/') || name.startsWith('b/') ? name.slice(2) : name;
+  const first = QUOTED_PATH_PREFIX_RE.exec(rest)?.[0];
+  if (first !== undefined) {
+    const second = rest.slice(first.length + 1);
+    if (rest[first.length] !== ' ' || !second) return null;
+    return [
+      strip(unquoteGitPath(first)),
+      strip(QUOTED_PATH_RE.test(second) ? unquoteGitPath(second) : second),
+    ];
+  }
+  const quotedSecond = / ("(?:[^"\\]|\\.)*")$/.exec(rest);
+  if (quotedSecond?.[1] !== undefined) {
+    return [strip(rest.slice(0, quotedSecond.index)), strip(unquoteGitPath(quotedSecond[1]))];
+  }
+  const match = /^a\/(.+) b\/(.+)$/.exec(rest);
+  return match ? [match[1]!, match[2]!] : null;
 }
 
 /**

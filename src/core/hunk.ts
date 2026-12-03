@@ -222,7 +222,11 @@ export function hunksToUnifiedString(
     return '';
   }
 
-  const lines: string[] = [`--- ${oldFileName}`, `+++ ${newFileName}`];
+  // Like git, end a name containing a space with a tab: `patch` otherwise cuts
+  // the name at the space (a tab already present starts a timestamp)
+  const name = (fileName: string): string =>
+    fileName.includes(' ') && !fileName.includes('\t') ? `${fileName}\t` : fileName;
+  const lines: string[] = [`--- ${name(oldFileName)}`, `+++ ${name(newFileName)}`];
 
   for (const hunk of hunks) {
     lines.push(

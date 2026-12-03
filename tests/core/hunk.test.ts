@@ -135,6 +135,19 @@ describe('hunksToUnifiedString', () => {
     expect(result).toContain('--- old.txt');
     expect(result).toContain('+++ new.txt');
   });
+
+  it('ends file names containing a space with a tab, as git does (GNU patch cuts at the space)', () => {
+    const operations = myersAlgorithm.diff(['a'], ['b']);
+    const hunks = generateHunks(operations, ['a'], ['b'], 3);
+
+    expect(
+      hunksToUnifiedString(hunks, 'a/my file.txt', 'b/my file.txt').split('\n').slice(0, 2)
+    ).toEqual(['--- a/my file.txt\t', '+++ b/my file.txt\t']);
+    // A name with its own tab (timestamp) is written as given
+    expect(
+      hunksToUnifiedString(hunks, 'x y\t2024-01-01 10:00', 'x.txt').split('\n').slice(0, 2)
+    ).toEqual(['--- x y\t2024-01-01 10:00', '+++ x.txt']);
+  });
 });
 
 describe('parseUnifiedDiff', () => {
