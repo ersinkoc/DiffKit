@@ -1,6 +1,6 @@
 {
   "name": "@oxog/diffkit",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Universal diff toolkit with zero dependencies — compare anything, customize everything",
   "author": "Ersin Koc",
   "license": "MIT",
