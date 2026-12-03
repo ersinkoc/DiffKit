@@ -179,6 +179,9 @@ your own highlighting.
 
 Supported languages: `javascript`, `typescript`, `python`, `css`, `html`, `json`, `markdown`, `go`, `rust`, `java`, `cpp`, `sql`
 
+Lines longer than 10,000 characters are returned as one `plain`
+token, like editors cap tokenization, so one very long minified or hostile line cannot stall it.
+
 ### HTML DOM Plugin
 Structure-aware HTML diffing.
 

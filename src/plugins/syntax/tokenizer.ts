@@ -13,6 +13,14 @@ export interface TokenPattern {
 }
 
 /**
+ * Lines longer than this are not highlighted: they become one plain token. The
+ * token patterns can take time quadratic in the length of a line, so a single
+ * very long (e.g. minified or hostile) line could block for seconds. Editors cap
+ * tokenization the same way (VS Code's `editor.maxTokenizationLineLength`).
+ */
+export const MAX_HIGHLIGHT_LINE_LENGTH = 10_000;
+
+/**
  * Create a tokenizer for a set of patterns
  */
 export function createTokenizer(patterns: TokenPattern[]): (content: string) => Token[] {
@@ -36,6 +44,10 @@ export function createTokenizer(patterns: TokenPattern[]): (content: string) => 
 
     for (let lineNum = 0; lineNum < lines.length; lineNum++) {
       const line = lines[lineNum]!;
+      if (line.length > MAX_HIGHLIGHT_LINE_LENGTH) {
+        pushLineEnd(tokens, line, lineNum, 0, lines.length);
+        continue;
+      }
       let lastIndex = 0;
       let match: RegExpExecArray | null;
 
@@ -127,6 +139,10 @@ function createStickyTokenizer(patterns: TokenPattern[]): (content: string) => T
 
     for (let lineNum = 0; lineNum < lines.length; lineNum++) {
       const line = lines[lineNum]!;
+      if (line.length > MAX_HIGHLIGHT_LINE_LENGTH) {
+        pushLineEnd(tokens, line, lineNum, 0, lines.length);
+        continue;
+      }
       let lastIndex = 0;
       let pos = 0;
 

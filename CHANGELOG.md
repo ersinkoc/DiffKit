@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The syntax tokenizers took time quadratic in the length of a line on some inputs (a markdown
+  line of 50,000 `[` took about 4 s, a python line of spaces about the same), so one long line in
+  a diff could block the event loop. Lines longer than 10,000 characters are now returned as one
+  plain token; shorter lines are highlighted as before.
+
 ### Fixed
 
 - `parsePatch` and `parseUnifiedDiffFull` read the C-quoted file names that `git diff` writes for names with non-ASCII, tab, `"` or `\` characters (`diff --git "a/\303\274.txt" "b/\303\274.txt"`). Before, such a file was not recognised as a git file entry: its name came back as the raw quoted text (or `/dev/null`) and `isNew`/`isDeleted`/`isRenamed` were lost.

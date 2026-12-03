@@ -8,6 +8,7 @@ import {
   mergeTokens,
   getLineTokens,
 } from '../../src/plugins/syntax/tokenizer.js';
+import { getTokenizer } from '../../src/plugins/syntax/index.js';
 
 describe('createTokenizer', () => {
   it('should tokenize based on patterns', () => {
@@ -218,5 +219,21 @@ describe('getLineTokens', () => {
     const lineTokens = getLineTokens(tokens, 99);
 
     expect(lineTokens).toEqual([]);
+  });
+});
+
+describe('very long lines', () => {
+  it('leaves a line over the limit as one plain token, quickly', () => {
+    const markdown = getTokenizer('markdown');
+    const long = '['.repeat(50_000);
+    const start = performance.now();
+    const tokens = markdown(`# Title\n${long}\n**bold**`);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(tokens.filter((token) => token.line === 2 && token.type !== 'newline')).toEqual([
+      { value: long, line: 2, column: 1, type: 'plain' },
+    ]);
+    // Shorter lines around it are still highlighted
+    expect(tokens.some((token) => token.line === 1 && token.type === 'keyword')).toBe(true);
+    expect(tokens.some((token) => token.line === 3 && token.type === 'keyword')).toBe(true);
   });
 });
