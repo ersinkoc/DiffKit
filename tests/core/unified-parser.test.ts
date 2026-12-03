@@ -299,6 +299,36 @@ deleted file mode 100644
     expect(result.files[0]?.isNew).toBe(false);
   });
 
+  it('flags a file created from or deleted to /dev/null without git mode lines', () => {
+    const patch = [
+      '--- /dev/null',
+      '+++ b/new.txt',
+      '@@ -0,0 +1 @@',
+      '+content',
+      '--- a/old.txt',
+      '+++ /dev/null',
+      '@@ -1 +0,0 @@',
+      '-content',
+      '--- a/kept.txt',
+      '+++ b/kept.txt',
+      '@@ -1 +1 @@',
+      '-a',
+      '+b',
+    ].join('\n');
+
+    const files = parsePatch(patch).files.map((f) => [
+      f.oldFileName,
+      f.newFileName,
+      f.isNew,
+      f.isDeleted,
+    ]);
+    expect(files).toEqual([
+      ['/dev/null', 'new.txt', true, false],
+      ['old.txt', '/dev/null', false, true],
+      ['kept.txt', 'kept.txt', false, false],
+    ]);
+  });
+
   it('should detect renamed files', () => {
     const patch = `diff --git a/old.txt b/new.txt
 --- a/old.txt

@@ -163,12 +163,13 @@ export function parsePatch(patchString: string): ParsedPatch {
 
     // File headers for unified diff
     if (line.startsWith('--- ')) {
+      const oldFileName = parseFileName(line.slice(4));
       const fileHasHunks = currentFile !== null && (currentFile.hunks?.length ?? 0) > 0;
       if (!currentFile || fileHasHunks) {
         // Plain (non-git) multi-file patch: a new "---" after hunks starts a new file
         finishFile();
         currentFile = {
-          oldFileName: parseFileName(line.slice(4)),
+          oldFileName,
           newFileName: '',
           hunks: [],
           isBinary: false,
@@ -177,6 +178,10 @@ export function parsePatch(patchString: string): ParsedPatch {
           isRenamed: false,
         };
       }
+      // A file created from /dev/null is new even without git's "new file mode" line
+      if (oldFileName === '/dev/null') {
+        currentFile.isNew = true;
+      }
       i++;
       continue;
     }
@@ -184,6 +189,9 @@ export function parsePatch(patchString: string): ParsedPatch {
     if (line.startsWith('+++ ')) {
       if (currentFile) {
         currentFile.newFileName = parseFileName(line.slice(4));
+        if (currentFile.newFileName === '/dev/null') {
+          currentFile.isDeleted = true;
+        }
       }
       i++;
       continue;

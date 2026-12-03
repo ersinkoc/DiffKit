@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `parsePatch` and `parseUnifiedDiffFull` read the C-quoted file names that `git diff` writes for names with non-ASCII, tab, `"` or `\` characters (`diff --git "a/\303\274.txt" "b/\303\274.txt"`). Before, such a file was not recognised as a git file entry: its name came back as the raw quoted text (or `/dev/null`) and `isNew`/`isDeleted`/`isRenamed` were lost.
 - `toUnifiedString()` / `hunksToUnifiedString()` end a file name that contains a space with a tab, as git does. GNU `patch` cuts an unterminated name at the first space, so `toUnifiedString('a/my file.txt', 'b/my file.txt')` could not be applied with `patch` (`can't find file to patch`). Names without spaces, and names that already carry a tab and timestamp, are written as before.
+- `parsePatch` sets `isNew` for a file whose `---` line is `/dev/null` and `isDeleted` for one whose `+++` line is `/dev/null`. Before, only git's `new file mode` / `deleted file mode` lines set them, so a plain unified diff (or `git diff --no-prefix`, whose `diff --git` line is not parsed) that creates or deletes a file reported both as `false`.
 
 ## [1.4.1] - 2026-12-02
 
