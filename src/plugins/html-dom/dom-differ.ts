@@ -126,8 +126,13 @@ function diffElement(oldNode: DOMNode, newNode: DOMNode): DOMDiffResult | null {
   const allAttrNames = new Set([...Object.keys(oldAttrs), ...Object.keys(newAttrs)]);
 
   for (const name of allAttrNames) {
-    const oldValue = oldAttrs[name];
-    const newValue = newAttrs[name];
+    // Own attributes only: a name such as `constructor` must not read Object.prototype.
+    const oldValue = Object.prototype.hasOwnProperty.call(oldAttrs, name)
+      ? oldAttrs[name]
+      : undefined;
+    const newValue = Object.prototype.hasOwnProperty.call(newAttrs, name)
+      ? newAttrs[name]
+      : undefined;
 
     if (oldValue !== newValue) {
       changes.push({

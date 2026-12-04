@@ -128,7 +128,13 @@ function parseElement(html: string, start: number): { node: DOMNode; end: number
     // Parse attribute
     const attrResult = parseAttribute(html, pos);
     if (attrResult) {
-      attributes[attrResult.name] = attrResult.value;
+      // An own data property: an `__proto__` attribute must not hit the prototype setter.
+      Object.defineProperty(attributes, attrResult.name, {
+        value: attrResult.value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
       pos = attrResult.end;
     } else {
       pos++;

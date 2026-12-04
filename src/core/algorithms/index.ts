@@ -39,7 +39,10 @@ const algorithms: Record<AlgorithmType, DiffAlgorithm> = {
  * Get algorithm by name
  */
 export function getAlgorithm(name: AlgorithmType): DiffAlgorithm {
-  return algorithms[name];
+  // Own names only: 'toString' or 'constructor' are not algorithms.
+  return Object.prototype.hasOwnProperty.call(algorithms, name)
+    ? algorithms[name]
+    : (undefined as unknown as DiffAlgorithm);
 }
 
 /**
