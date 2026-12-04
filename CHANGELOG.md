@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-04
+
 ### Fixed
 
 - html-dom plugin: `parseHTML()` dropped an `__proto__` attribute (it was assigned through the prototype setter), so `serializeHTML()` lost it and `diffDOM()` did not report it. `diffDOM()` read an attribute missing on one side through `Object.prototype`, so adding `constructor="x"` was reported as a change from `constructor="function Object() { [native code] }"`. Attributes are now own properties and compared as such.
