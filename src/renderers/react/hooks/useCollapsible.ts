@@ -4,7 +4,7 @@
  * Provides state management for collapsing/expanding hunks in diff views.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import type { Hunk } from '../../../core/types.js';
 
 /**
@@ -83,66 +83,70 @@ export function useCollapsible(hunks: Hunk[], options: CollapsibleOptions = {}):
     [collapsedState]
   );
 
-  const toggle = useCallback(
-    (hunkIndex: number) => {
-      setCollapsedState((prev) => {
-        const newState = new Map(prev);
-        const currentlyCollapsed = prev.get(hunkIndex) ?? false;
-        newState.set(hunkIndex, !currentlyCollapsed);
-        onChange?.(hunkIndex, !currentlyCollapsed);
-        return newState;
-      });
+  // The latest state, kept here so that every action computes the next state
+  // and calls onChange outside a state updater: React runs updaters during
+  // render, where a throwing onChange would crash the tree and drop the change.
+  const latest = useRef(collapsedState);
+
+  /** Commit `next`, then notify; an onChange error is rethrown to the caller. */
+  const commit = useCallback(
+    (next: Map<number, boolean>, changes: Array<[number, boolean]>) => {
+      latest.current = next;
+      setCollapsedState(next);
+      notifyAll(changes, (index, collapsed) => onChange?.(index, collapsed));
     },
     [onChange]
+  );
+
+  const toggle = useCallback(
+    (hunkIndex: number) => {
+      const prev = latest.current;
+      const newState = new Map(prev);
+      const currentlyCollapsed = prev.get(hunkIndex) ?? false;
+      newState.set(hunkIndex, !currentlyCollapsed);
+      commit(newState, [[hunkIndex, !currentlyCollapsed]]);
+    },
+    [commit]
   );
 
   const expand = useCallback(
     (hunkIndex: number) => {
-      setCollapsedState((prev) => {
-        if (!prev.get(hunkIndex)) return prev;
-        const newState = new Map(prev);
-        newState.set(hunkIndex, false);
-        onChange?.(hunkIndex, false);
-        return newState;
-      });
+      const prev = latest.current;
+      if (!prev.get(hunkIndex)) return;
+      const newState = new Map(prev);
+      newState.set(hunkIndex, false);
+      commit(newState, [[hunkIndex, false]]);
     },
-    [onChange]
+    [commit]
   );
 
   const collapse = useCallback(
     (hunkIndex: number) => {
-      setCollapsedState((prev) => {
-        if (prev.get(hunkIndex)) return prev;
-        const newState = new Map(prev);
-        newState.set(hunkIndex, true);
-        onChange?.(hunkIndex, true);
-        return newState;
-      });
+      const prev = latest.current;
+      if (prev.get(hunkIndex)) return;
+      const newState = new Map(prev);
+      newState.set(hunkIndex, true);
+      commit(newState, [[hunkIndex, true]]);
     },
-    [onChange]
+    [commit]
   );
 
-  const expandAll = useCallback(() => {
-    setCollapsedState((prev) => {
-      const newState = new Map(prev);
+  const setAll = useCallback(
+    (collapsed: boolean) => {
+      const newState = new Map(latest.current);
+      const changes: Array<[number, boolean]> = [];
       for (const key of newState.keys()) {
-        newState.set(key, false);
-        onChange?.(key, false);
+        newState.set(key, collapsed);
+        changes.push([key, collapsed]);
       }
-      return newState;
-    });
-  }, [onChange]);
+      commit(newState, changes);
+    },
+    [commit]
+  );
 
-  const collapseAll = useCallback(() => {
-    setCollapsedState((prev) => {
-      const newState = new Map(prev);
-      for (const key of newState.keys()) {
-        newState.set(key, true);
-        onChange?.(key, true);
-      }
-      return newState;
-    });
-  }, [onChange]);
+  const expandAll = useCallback(() => setAll(false), [setAll]);
+
+  const collapseAll = useCallback(() => setAll(true), [setAll]);
 
   const collapsedCount = useMemo(() => {
     let count = 0;
@@ -204,27 +208,31 @@ export function useHunkCollapse(options: HunkCollapseOptions = {}): HunkCollapse
   const { initialCollapsed = false, onChange } = options;
   const [isCollapsed, setIsCollapsed] = useState(initialCollapsed);
 
+  // Kept here so that toggle() calls onChange outside a state updater (see useCollapsible)
+  const latest = useRef(isCollapsed);
+
   const toggle = useCallback(() => {
-    setIsCollapsed((prev) => {
-      const newValue = !prev;
-      onChange?.(newValue);
-      return newValue;
-    });
+    const newValue = !latest.current;
+    latest.current = newValue;
+    setIsCollapsed(newValue);
+    onChange?.(newValue);
   }, [onChange]);
 
   const expand = useCallback(() => {
-    if (isCollapsed) {
+    if (latest.current) {
+      latest.current = false;
       setIsCollapsed(false);
       onChange?.(false);
     }
-  }, [isCollapsed, onChange]);
+  }, [onChange]);
 
   const collapse = useCallback(() => {
-    if (!isCollapsed) {
+    if (!latest.current) {
+      latest.current = true;
       setIsCollapsed(true);
       onChange?.(true);
     }
-  }, [isCollapsed, onChange]);
+  }, [onChange]);
 
   return {
     isCollapsed,
@@ -232,6 +240,29 @@ export function useHunkCollapse(options: HunkCollapseOptions = {}): HunkCollapse
     expand,
     collapse,
   };
+}
+
+/**
+ * Call `notify` for every change even when one throws, then rethrow the first
+ * error (the state is already committed).
+ */
+function notifyAll(
+  changes: Array<[number, boolean]>,
+  notify: (index: number, collapsed: boolean) => void
+): void {
+  let failed = false;
+  let firstError: unknown;
+  for (const [index, collapsed] of changes) {
+    try {
+      notify(index, collapsed);
+    } catch (error) {
+      if (!failed) {
+        failed = true;
+        firstError = error;
+      }
+    }
+  }
+  if (failed) throw firstError;
 }
 
 export default useCollapsible;

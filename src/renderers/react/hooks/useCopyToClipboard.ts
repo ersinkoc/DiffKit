@@ -178,15 +178,17 @@ export function useCopyToClipboard(options: CopyToClipboardOptions = {}): CopyTo
           document.execCommand('copy');
           document.body.removeChild(textarea);
         }
-
-        setStatusWithTimeout('success');
-        opts.onSuccess(text);
-        return true;
       } catch (error) {
         setStatusWithTimeout('error');
         opts.onError(error instanceof Error ? error : new Error('Copy failed'));
         return false;
       }
+
+      // Outside the try: an error thrown by onSuccess rejects copy() but does
+      // not turn the completed copy into a failure.
+      setStatusWithTimeout('success');
+      opts.onSuccess(text);
+      return true;
     },
     [setStatusWithTimeout, opts]
   );

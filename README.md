@@ -104,6 +104,12 @@ function App() {
 }
 ```
 
+Errors thrown by your callbacks reach the call that ran them: a plugin's `onBeforeDiff` / `onAfterDiff` throws from
+`createDiff()` / `engine.diff()`, a hook's `onChange` throws from the `toggle()` / `expand()` / `collapse()` call (after
+the state change is applied), and `useCopyToClipboard`'s `onSuccess` rejects `copy()` without turning the copy into a
+failure. Callbacks run by components (`onScroll`, `onVisibleRangeChange`) follow React's rules for errors in event
+handlers and effects.
+
 ## Algorithms
 
 ### Myers (Default)

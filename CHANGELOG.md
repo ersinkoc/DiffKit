@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `useCopyToClipboard`: an `onSuccess` callback that threw turned a successful copy into a failure: the status became `'error'`, `onError` was called with the callback's error and `copy()` resolved `false`. The status now stays `'success'` and `copy()` rejects with the callback's error.
+- `useCollapsible` / `useHunkCollapse`: `onChange` was called inside a React state updater, so an `onChange` that threw crashed the component tree during render and the collapse change was lost (and under `StrictMode` `onChange` could run twice for one change). `onChange` now runs once, after the change is applied, and its error is thrown from the `toggle()` / `expand()` / `collapse()` call.
+
 ## [1.4.4] - 2026-12-04
 
 ### Fixed
