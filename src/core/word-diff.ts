@@ -54,6 +54,14 @@ const defaultOptions: Required<WordDiffOptions> = {
 };
 
 /**
+ * `options` without its `undefined` values: an option forwarded unset keeps its
+ * default (e.g. `granularity: undefined` stays a word diff).
+ */
+function definedOptions(options: WordDiffOptions): WordDiffOptions {
+  return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
+}
+
+/**
  * Tokenize a string into words (including whitespace as separate tokens)
  */
 function tokenizeWords(text: string): string[] {
@@ -144,7 +152,7 @@ export function diffLineRuns(
   newLine: string,
   options: WordDiffOptions = {}
 ): LineDiffRun[] {
-  const opts = { ...defaultOptions, ...options };
+  const opts = { ...defaultOptions, ...definedOptions(options) };
   if (oldLine === newLine) {
     return oldLine === '' ? [] : [{ type: 'equal', oldText: oldLine, newText: newLine }];
   }
@@ -431,7 +439,7 @@ export function enhanceChangesWithWordDiff(
   }>,
   options: WordDiffOptions = {}
 ): EnhancedChange[] {
-  const opts = { ...defaultOptions, ...options };
+  const opts = { ...defaultOptions, ...definedOptions(options) };
 
   // Collect consecutive deletes and adds
   const enhanced: EnhancedChange[] = changes.map((c) => ({ ...c }));

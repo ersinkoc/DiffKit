@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `diffWords()`, `diffLinePair()` and `enhanceChangesWithWordDiff()`: an option passed as `undefined` (forwarded unset, e.g. `{ granularity: props.granularity }`) replaced its default, so `granularity: undefined` produced a character-level diff instead of the default word-level one. `undefined` options now keep their defaults.
+
 ## [1.4.2] - 2026-12-03
 
 ### Security
